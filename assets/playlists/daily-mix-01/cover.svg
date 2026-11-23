@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Daily Mix 01">
+  <rect width="512" height="512" fill="#221d4f"/>
+  <rect y="330" width="512" height="182" fill="#0c0b0a" opacity="0.35"/>
+  <circle cx="331" cy="184" r="223" fill="#0c0b0a" opacity="0.55"/>
+  <circle cx="331" cy="184" r="93.7" fill="none" stroke="#a78bfa" stroke-width="1.18" opacity="0.42"/>
+  <circle cx="331" cy="184" r="108.0" fill="none" stroke="#a78bfa" stroke-width="0.90" opacity="0.42"/>
+  <circle cx="331" cy="184" r="122.4" fill="none" stroke="#a78bfa" stroke-width="0.99" opacity="0.36"/>
+  <circle cx="331" cy="184" r="136.8" fill="none" stroke="#a78bfa" stroke-width="2.10" opacity="0.41"/>
+  <circle cx="331" cy="184" r="151.1" fill="none" stroke="#a78bfa" stroke-width="2.06" opacity="0.44"/>
+  <circle cx="331" cy="184" r="165.5" fill="none" stroke="#a78bfa" stroke-width="0.88" opacity="0.60"/>
+  <circle cx="331" cy="184" r="179.9" fill="none" stroke="#a78bfa" stroke-width="1.33" opacity="0.59"/>
+  <circle cx="331" cy="184" r="194.3" fill="none" stroke="#a78bfa" stroke-width="0.95" opacity="0.46"/>
+  <circle cx="331" cy="184" r="208.6" fill="none" stroke="#a78bfa" stroke-width="1.62" opacity="0.30"/>
+  <circle cx="331" cy="184" r="75.8" fill="#a78bfa"/>
+  <circle cx="331" cy="184" r="58.0" fill="none" stroke="#ff8fb1" stroke-width="2" opacity="0.7"/>
+  <circle cx="331" cy="184" r="7" fill="#0c0b0a"/>
+  <rect x="36" y="368" width="34" height="3" fill="#a78bfa"/>
+  <text x="36" y="490" font-family="Consolas, Menlo, monospace" font-size="13" letter-spacing="3" fill="#f3eee6" opacity="0.7">WAVEMUSIC MIX</text>
+  <text x="36" y="452" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="58" fill="#f3eee6" letter-spacing="-1">Daily Mix 01</text>
+</svg>

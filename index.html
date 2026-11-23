@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="WaveMusic is a listening room for the web: browse a curated catalogue, build playlists and play 30-second Apple Music previews.">
+  <meta name="theme-color" content="#0c0b0a">
+  <meta name="color-scheme" content="dark">
+  <title>WaveMusic</title>
+
+  <link rel="icon" type="image/svg+xml" href="assets/images/app-icon.svg">
+  <link rel="apple-touch-icon" href="assets/images/app-icon.svg">
+
+  <!-- previews and artwork are served by apple -->
+  <link rel="preconnect" href="https://itunes.apple.com" crossorigin>
+  <link rel="preconnect" href="https://is1-ssl.mzstatic.com">
+  <link rel="dns-prefetch" href="https://audio-ssl.itunes.apple.com">
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/player.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="modulepreload" href="js/main.js">
+</head>
+
+<body>
+  <a class="skip-link" href="#view" data-action="skip">Skip to content</a>
+
+  <div class="app" id="app">
+    <div class="shell" id="shell">
+      <header class="masthead">
+        <a class="wordmark" href="#home" aria-label="WaveMusic, listen">
+          <svg class="wordmark-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
+            <circle cx="16" cy="16" r="3" fill="currentColor"/>
+          </svg>
+          <span class="wordmark-text">Wave<em>Music</em></span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Primary">
+          <a href="#home" data-nav="home">Listen</a>
+          <a href="#search" data-nav="search">Browse</a>
+          <a href="#library" data-nav="library">Library</a>
+        </nav>
+
+        <form class="masthead-search" role="search" data-action="submit-search">
+          <label class="sr-only" for="top-search">Search the catalogue</label>
+          <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="top-search" type="search" placeholder="Search songs, artists, albums" autocomplete="off" spellcheck="false">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+
+        <a class="icon-btn masthead-search-link" href="#search" aria-label="Search">
+          <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
+        </a>
+        <button class="icon-btn masthead-help" type="button" data-action="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+          <svg class="ico" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+        </button>
+      </header>
+
+      <div class="banner" id="catalogue-banner" role="status" hidden></div>
+
+      <main class="view" id="view" tabindex="-1"></main>
+
+      <footer class="colophon">
+        <p>WaveMusic plays 30-second previews and shows artwork supplied by Apple Music through the public iTunes Search API. Songs and artwork belong to their rights holders.</p>
+      </footer>
+    </div>
+
+    <!-- the player: a column on wide screens, a full-screen sheet on small ones -->
+    <aside class="deck" id="deck" aria-labelledby="deck-heading" data-status="idle">
+      <div class="deck-head">
+        <button class="icon-btn deck-close" type="button" data-action="close-deck" aria-label="Close player">
+          <svg class="ico" aria-hidden="true"><use href="#i-chevronDown"></use></svg>
+        </button>
+        <h2 class="kicker" id="deck-heading">Now playing</h2>
+        <p class="deck-status" id="deck-status"><span class="led" aria-hidden="true"></span><span class="deck-status-text">Idle</span></p>
+      </div>
+
+      <div class="deck-body">
+        <div class="deck-now">
+          <figure class="deck-art" id="deck-art-frame">
+            <img id="deck-art" src="assets/images/default-cover.svg" alt="" width="600" height="600" decoding="async">
+          </figure>
+
+          <div class="deck-meta">
+            <h3 class="deck-title" id="deck-title">Nothing playing</h3>
+            <p class="deck-sub" id="deck-sub">Pick a track, or start the chart.</p>
+            <div class="deck-tools" id="deck-tools" hidden>
+              <button class="icon-btn like-btn" type="button" id="deck-like" data-action="like" aria-pressed="false" aria-label="Like">
+                <svg class="ico" aria-hidden="true"><use href="#i-heart"></use></svg>
+              </button>
+              <button class="icon-btn" type="button" data-action="deck-add-to-playlist" aria-label="Add to playlist" title="Add to playlist">
+                <svg class="ico" aria-hidden="true"><use href="#i-listPlus"></use></svg>
+              </button>
+              <button class="icon-btn" type="button" data-action="deck-menu" aria-label="More options for this track" aria-haspopup="menu" title="More">
+                <svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="deck-error" id="deck-error" hidden></p>
+
+          <div class="seek" id="seek">
+            <input class="range seek-range" id="seek-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" aria-valuetext="0:00 of 0:00" disabled>
+            <div class="seek-times">
+              <span class="time" id="time-current">0:00</span>
+              <span class="seek-note">30s preview</span>
+              <span class="time" id="time-total">0:00</span>
+            </div>
+          </div>
+
+          <div class="transport" role="group" aria-label="Playback controls">
+            <button class="ctl ctl-toggle" type="button" id="shuffle-btn" data-action="shuffle" aria-pressed="false" aria-label="Shuffle" title="Shuffle (S)">
+              <svg class="ico" aria-hidden="true"><use href="#i-shuffle"></use></svg>
+            </button>
+            <button class="ctl" type="button" data-action="prev" aria-label="Previous track" title="Previous (Shift + Left)">
+              <svg class="ico" aria-hidden="true"><use href="#i-skipBack"></use></svg>
+            </button>
+            <button class="ctl ctl-play" type="button" data-action="toggle-play" data-play-button aria-label="Play" title="Play (Space)">
+              <svg class="ico ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+              <svg class="ico ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+              <span class="spinner" aria-hidden="true"></span>
+            </button>
+            <button class="ctl" type="button" data-action="next" aria-label="Next track" title="Next (Shift + Right)">
+              <svg class="ico" aria-hidden="true"><use href="#i-skipForward"></use></svg>
+            </button>
+            <button class="ctl ctl-toggle" type="button" id="repeat-btn" data-action="repeat" aria-pressed="false" aria-label="Repeat: off" title="Repeat (R)">
+              <svg class="ico ico-repeat" aria-hidden="true"><use href="#i-repeat"></use></svg>
+              <svg class="ico ico-repeat-one" aria-hidden="true"><use href="#i-repeatOne"></use></svg>
+            </button>
+          </div>
+
+          <div class="volume">
+            <button class="icon-btn" type="button" id="mute-btn" data-action="mute" aria-pressed="false" aria-label="Mute" title="Mute (M)">
+              <svg class="ico" aria-hidden="true"><use href="#i-volume"></use></svg>
+            </button>
+            <input class="range volume-range" id="volume-range" type="range" min="0" max="100" step="1" value="80" aria-label="Volume" aria-valuetext="80%">
+            <output class="time volume-value" id="volume-value" for="volume-range">80</output>
+          </div>
+        </div>
+
+        <section class="up-next" aria-labelledby="up-next-heading">
+          <div class="up-next-head">
+            <h2 class="kicker" id="up-next-heading">Up next</h2>
+            <span class="up-next-count" id="up-next-count"></span>
+            <button class="text-btn" type="button" data-action="clear-queue" id="clear-queue" hidden>Clear</button>
+          </div>
+          <p class="up-next-source" id="up-next-source"></p>
+          <ol class="queue" id="queue-list"></ol>
+          <p class="queue-empty" id="queue-empty">Nothing queued. Use <strong>Play next</strong> or <strong>Add to queue</strong> from any track's menu.</p>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- compact player for tablets and phones -->
+  <div class="mini" id="mini" data-status="idle">
+    <div class="mini-progress" aria-hidden="true"><span id="mini-progress"></span></div>
+    <button class="mini-open" type="button" data-action="open-deck" id="mini-open" aria-label="Open player">
+      <img class="mini-art" id="mini-art" src="assets/images/default-cover.svg" alt="" width="96" height="96" decoding="async">
+      <span class="mini-text">
+        <span class="mini-title" id="mini-title">Nothing playing</span>
+        <span class="mini-artist" id="mini-artist">Tap play to start the chart</span>
+      </span>
+    </button>
+    <span class="time mini-time" id="mini-time" aria-hidden="true"></span>
+    <button class="ctl mini-prev" type="button" data-action="prev" aria-label="Previous track">
+      <svg class="ico" aria-hidden="true"><use href="#i-skipBack"></use></svg>
+    </button>
+    <button class="ctl ctl-play mini-play" type="button" data-action="toggle-play" data-play-button aria-label="Play">
+      <svg class="ico ico-play" aria-hidden="true"><use href="#i-play"></use></svg>
+      <svg class="ico ico-pause" aria-hidden="true"><use href="#i-pause"></use></svg>
+      <span class="spinner" aria-hidden="true"></span>
+    </button>
+    <button class="ctl mini-next" type="button" data-action="next" aria-label="Next track">
+      <svg class="ico" aria-hidden="true"><use href="#i-skipForward"></use></svg>
+    </button>
+  </div>
+
+  <nav class="tabbar" aria-label="Primary">
+    <a href="#home" data-nav="home"><svg class="ico" aria-hidden="true"><use href="#i-disc"></use></svg><span>Listen</span></a>
+    <a href="#search" data-nav="search"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg><span>Browse</span></a>
+    <a href="#library" data-nav="library"><svg class="ico" aria-hidden="true"><use href="#i-library"></use></svg><span>Library</span></a>
+  </nav>
+
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <dialog class="dialog" id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
+  <audio id="audio" preload="metadata"></audio>
+
+  <noscript><p class="noscript">WaveMusic needs JavaScript to play music.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

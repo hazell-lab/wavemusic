@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Focus Mix">
+  <rect width="512" height="512" fill="#073b4a"/>
+  <rect y="330" width="512" height="182" fill="#0c0b0a" opacity="0.35"/>
+  <circle cx="303" cy="192" r="222" fill="#0c0b0a" opacity="0.55"/>
+  <circle cx="303" cy="192" r="93.2" fill="none" stroke="#22d3ee" stroke-width="1.70" opacity="0.40"/>
+  <circle cx="303" cy="192" r="103.1" fill="none" stroke="#22d3ee" stroke-width="1.80" opacity="0.73"/>
+  <circle cx="303" cy="192" r="113.0" fill="none" stroke="#22d3ee" stroke-width="1.74" opacity="0.37"/>
+  <circle cx="303" cy="192" r="123.0" fill="none" stroke="#22d3ee" stroke-width="1.85" opacity="0.49"/>
+  <circle cx="303" cy="192" r="132.9" fill="none" stroke="#22d3ee" stroke-width="1.61" opacity="0.41"/>
+  <circle cx="303" cy="192" r="142.8" fill="none" stroke="#22d3ee" stroke-width="0.85" opacity="0.28"/>
+  <circle cx="303" cy="192" r="152.7" fill="none" stroke="#22d3ee" stroke-width="2.00" opacity="0.65"/>
+  <circle cx="303" cy="192" r="162.6" fill="none" stroke="#22d3ee" stroke-width="1.96" opacity="0.65"/>
+  <circle cx="303" cy="192" r="172.5" fill="none" stroke="#22d3ee" stroke-width="1.79" opacity="0.31"/>
+  <circle cx="303" cy="192" r="182.4" fill="none" stroke="#22d3ee" stroke-width="1.74" opacity="0.44"/>
+  <circle cx="303" cy="192" r="192.3" fill="none" stroke="#22d3ee" stroke-width="1.12" opacity="0.46"/>
+  <circle cx="303" cy="192" r="202.2" fill="none" stroke="#22d3ee" stroke-width="2.17" opacity="0.43"/>
+  <circle cx="303" cy="192" r="212.1" fill="none" stroke="#22d3ee" stroke-width="1.69" opacity="0.38"/>
+  <circle cx="303" cy="192" r="75.5" fill="#22d3ee"/>
+  <circle cx="303" cy="192" r="57.7" fill="none" stroke="#a78bfa" stroke-width="2" opacity="0.7"/>
+  <circle cx="303" cy="192" r="7" fill="#0c0b0a"/>
+  <rect x="36" y="368" width="34" height="3" fill="#22d3ee"/>
+  <text x="36" y="490" font-family="Consolas, Menlo, monospace" font-size="13" letter-spacing="3" fill="#f3eee6" opacity="0.7">WAVEMUSIC MIX</text>
+  <text x="36" y="452" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="58" fill="#f3eee6" letter-spacing="-1">Focus Mix</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Coding Session">
+  <rect width="512" height="512" fill="#082a3a"/>
+  <rect y="330" width="512" height="182" fill="#0c0b0a" opacity="0.35"/>
+  <circle cx="370" cy="195" r="200" fill="#0c0b0a" opacity="0.55"/>
+  <circle cx="370" cy="195" r="84.0" fill="none" stroke="#22d3ee" stroke-width="2.14" opacity="0.55"/>
+  <circle cx="370" cy="195" r="94.5" fill="none" stroke="#22d3ee" stroke-width="2.27" opacity="0.50"/>
+  <circle cx="370" cy="195" r="105.1" fill="none" stroke="#22d3ee" stroke-width="2.39" opacity="0.66"/>
+  <circle cx="370" cy="195" r="115.6" fill="none" stroke="#22d3ee" stroke-width="0.87" opacity="0.53"/>
+  <circle cx="370" cy="195" r="126.2" fill="none" stroke="#22d3ee" stroke-width="1.06" opacity="0.38"/>
+  <circle cx="370" cy="195" r="136.7" fill="none" stroke="#22d3ee" stroke-width="2.37" opacity="0.45"/>
+  <circle cx="370" cy="195" r="147.3" fill="none" stroke="#22d3ee" stroke-width="1.03" opacity="0.62"/>
+  <circle cx="370" cy="195" r="157.8" fill="none" stroke="#22d3ee" stroke-width="2.32" opacity="0.45"/>
+  <circle cx="370" cy="195" r="168.4" fill="none" stroke="#22d3ee" stroke-width="1.74" opacity="0.50"/>
+  <circle cx="370" cy="195" r="178.9" fill="none" stroke="#22d3ee" stroke-width="1.49" opacity="0.52"/>
+  <circle cx="370" cy="195" r="189.5" fill="none" stroke="#22d3ee" stroke-width="1.63" opacity="0.33"/>
+  <circle cx="370" cy="195" r="68.0" fill="#22d3ee"/>
+  <circle cx="370" cy="195" r="52.0" fill="none" stroke="#a78bfa" stroke-width="2" opacity="0.7"/>
+  <circle cx="370" cy="195" r="7" fill="#0c0b0a"/>
+  <rect x="36" y="308" width="34" height="3" fill="#22d3ee"/>
+  <text x="36" y="490" font-family="Consolas, Menlo, monospace" font-size="13" letter-spacing="3" fill="#f3eee6" opacity="0.7">WAVEMUSIC COLLECTION</text>
+  <text x="36" y="392" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="58" fill="#f3eee6" letter-spacing="-1">Coding</text>
+  <text x="36" y="452" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="58" fill="#f3eee6" letter-spacing="-1">Session</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Study Session">
+  <rect width="512" height="512" fill="#24204d"/>
+  <rect y="330" width="512" height="182" fill="#0c0b0a" opacity="0.35"/>
+  <circle cx="337" cy="223" r="213" fill="#0c0b0a" opacity="0.55"/>
+  <circle cx="337" cy="223" r="89.5" fill="none" stroke="#b5a1f5" stroke-width="1.65" opacity="0.73"/>
+  <circle cx="337" cy="223" r="99.0" fill="none" stroke="#b5a1f5" stroke-width="1.25" opacity="0.55"/>
+  <circle cx="337" cy="223" r="108.5" fill="none" stroke="#b5a1f5" stroke-width="1.96" opacity="0.61"/>
+  <circle cx="337" cy="223" r="118.0" fill="none" stroke="#b5a1f5" stroke-width="1.15" opacity="0.59"/>
+  <circle cx="337" cy="223" r="127.5" fill="none" stroke="#b5a1f5" stroke-width="2.33" opacity="0.40"/>
+  <circle cx="337" cy="223" r="137.0" fill="none" stroke="#b5a1f5" stroke-width="1.97" opacity="0.25"/>
+  <circle cx="337" cy="223" r="146.5" fill="none" stroke="#b5a1f5" stroke-width="1.11" opacity="0.62"/>
+  <circle cx="337" cy="223" r="156.0" fill="none" stroke="#b5a1f5" stroke-width="1.08" opacity="0.54"/>
+  <circle cx="337" cy="223" r="165.5" fill="none" stroke="#b5a1f5" stroke-width="1.51" opacity="0.47"/>
+  <circle cx="337" cy="223" r="175.0" fill="none" stroke="#b5a1f5" stroke-width="1.59" opacity="0.55"/>
+  <circle cx="337" cy="223" r="184.5" fill="none" stroke="#b5a1f5" stroke-width="1.95" opacity="0.41"/>
+  <circle cx="337" cy="223" r="194.0" fill="none" stroke="#b5a1f5" stroke-width="1.51" opacity="0.70"/>
+  <circle cx="337" cy="223" r="203.5" fill="none" stroke="#b5a1f5" stroke-width="2.25" opacity="0.55"/>
+  <circle cx="337" cy="223" r="72.4" fill="#b5a1f5"/>
+  <circle cx="337" cy="223" r="55.4" fill="none" stroke="#a5f3fc" stroke-width="2" opacity="0.7"/>
+  <circle cx="337" cy="223" r="7" fill="#0c0b0a"/>
+  <rect x="36" y="308" width="34" height="3" fill="#b5a1f5"/>
+  <text x="36" y="490" font-family="Consolas, Menlo, monospace" font-size="13" letter-spacing="3" fill="#f3eee6" opacity="0.7">WAVEMUSIC COLLECTION</text>
+  <text x="36" y="392" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="58" fill="#f3eee6" letter-spacing="-1">Study</text>
+  <text x="36" y="452" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="58" fill="#f3eee6" letter-spacing="-1">Session</text>
+</svg>
