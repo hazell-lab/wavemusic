@@ -4,7 +4,7 @@ WaveMusic is a music listening web app built with plain HTML, CSS and JavaScript
 
 The design is led by artwork and set out like a magazine: large serif titles, a mono type for labels and a warm amber signal colour on near-black. The player is the centre of the app. On desktop it is a permanent "deck" column beside the content. On tablet and phone it is a mini bar that opens into a full-screen sheet.
 
-[Live demo](https://hazell-lab.github.io/WaveMusic/) (serves whatever is on the `main` branch) · [Source](https://github.com/hazell-lab/WaveMusic)
+[Live demo](https://hazell-lab.github.io/wavemusic/) (serves whatever is on the `main` branch) · [Source](https://github.com/hazell-lab/wavemusic)
 
 ![WaveMusic on desktop, playing from The Chart](docs/screenshot-desktop.png)
 
