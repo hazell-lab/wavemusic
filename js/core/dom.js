@@ -35,7 +35,6 @@ export function html(strings, ...values) {
 }
 
 export const $ = (selector, root = document) => root.querySelector(selector);
-export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
 export function setText(el, text) {
   if (el && el.textContent !== text) el.textContent = text;

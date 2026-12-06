@@ -6,7 +6,7 @@ import { artworkFor } from "../data/apple.js";
 import { getArtist, getSong, paletteFor } from "../data/catalogue.js";
 
 export const DEFAULT_COVER = "assets/images/default-cover.svg";
-export const collectionCover = (id) => "assets/playlists/" + id + "/cover.svg";
+const collectionCover = (id) => "assets/playlists/" + id + "/cover.svg";
 
 const RETRIES = 2;
 
