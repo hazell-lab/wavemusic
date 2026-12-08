@@ -264,5 +264,6 @@ Shortcuts are ignored while you type in a field. They also leave keys alone that
 
 Built by **Hazim Aqil**, Software Engineering student at the German-Malaysian Institute (GMI).
 
+- Portfolio: [hazell-lab.github.io](https://hazell-lab.github.io/)
 - GitHub: [@hazell-lab](https://github.com/hazell-lab)
 - LinkedIn: [mdhazimaqil](https://www.linkedin.com/in/mdhazimaqil/)
