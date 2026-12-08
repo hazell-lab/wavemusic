@@ -264,6 +264,5 @@ Shortcuts are ignored while you type in a field. They also leave keys alone that
 
 Built by **Hazim Aqil**, Software Engineering student at the German-Malaysian Institute (GMI).
 
-- Portfolio: [hazimaqil-portfolio.netlify.app](https://hazimaqil-portfolio.netlify.app)
 - GitHub: [@hazell-lab](https://github.com/hazell-lab)
 - LinkedIn: [mdhazimaqil](https://www.linkedin.com/in/mdhazimaqil/)
