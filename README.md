@@ -83,6 +83,9 @@ The design is led by artwork and set out like a magazine: large serif titles, a 
 
 ```
 wavemusic/
+├── .github/workflows/
+│   └── pages.yml           runs the tests, builds dist/ and deploys it to GitHub Pages
+├── .gitattributes          keeps lf line endings on every machine
 ├── index.html              app shell: masthead, view, player deck, mini player, tab bar, dialogs
 ├── css/
 │   ├── base.css            design tokens, reset, buttons, ranges, artwork blocks, reduced motion
