@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "node scripts/serve.js",
-    "test": "node --test \"tests/*.test.js\"",
+    "test": "node --test",
     "build": "node scripts/build.js",
     "preview": "node scripts/serve.js dist",
     "art": "node scripts/build-art.js"
