@@ -1,0 +1,4 @@
+# store text with lf endings and check it out with lf on every machine
+* text=auto eol=lf
+
+*.png binary

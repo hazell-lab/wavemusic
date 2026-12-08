@@ -152,6 +152,10 @@ npm run art
 
 This regenerates the collection and mix covers, the idle cover and the app icon.
 
+### Deploy
+
+Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml). It runs the tests, builds `dist/` and publishes only `dist/` to GitHub Pages. If a test fails or a reference is broken, nothing is published and the live site keeps the last good build. Pull requests run the same tests and build without deploying.
+
 ---
 
 ## Tests
