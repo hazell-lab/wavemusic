@@ -5,6 +5,7 @@ import { plural } from "../core/format.js";
 import * as C from "../data/catalogue.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
+import { artistUrlFor } from "../data/apple.js";
 import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength } from "./parts.js";
 
 function genreLink(genreName) {
@@ -92,8 +93,8 @@ export function renderArtist(ctx, id) {
           ${ids.length > 1 ? playButton(ids, artist.name, { label: "Shuffle all", shuffle: true, primary: false }) : ""}
           <button class="btn follow-btn${following ? " is-on" : ""}" type="button" data-action="follow" data-id="${id}"
             aria-pressed="${following ? "true" : "false"}">${ico(following ? "check" : "plus")}<span>${following ? "Following" : "Follow"}</span></button>
-          ${artist.url
-            ? html`<a class="btn" href="${artist.url}" target="_blank" rel="noopener noreferrer">${ico("externalLink")}<span>Apple Music</span></a>`
+          ${artistUrlFor(artist.id)
+            ? html`<a class="btn" href="${artistUrlFor(artist.id)}" target="_blank" rel="noopener noreferrer">${ico("externalLink")}<span>Apple Music</span></a>`
             : ""}`
       })}
       <section class="section" aria-labelledby="artist-top">

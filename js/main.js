@@ -1,25 +1,28 @@
-// app entry: creates the stores, the player and the router, and handles
-// every user action through one delegated click listener.
+// app entry: creates the stores, the player and the router, renders pages,
+// and connects the app modules. the actions, dialogs, search wiring and
+// banner live in js/app/.
 
-import { createStorage, browserBackend, debounce } from "./core/storage.js";
-import { html, raw, $, setText } from "./core/dom.js";
-import { plural } from "./core/format.js";
+import { createStorage, browserBackend } from "./core/storage.js";
 import * as C from "./data/catalogue.js";
-import { catalogueStore, loadCatalogue, artworkFor } from "./data/apple.js";
+import { catalogueStore, loadCatalogue, artworkFor, previewFor } from "./data/apple.js";
 import { createPlayer } from "./player/player.js";
-import { mediaSessionSupported } from "./player/media-session.js";
 import { createLibrary } from "./library/library.js";
 import { createRouter } from "./router.js";
-import { injectIcons, icon } from "./ui/icons.js";
+import { injectIcons } from "./ui/icons.js";
 import { hydrateArtwork, watchImages } from "./ui/artwork.js";
-import { resetLists, getList, syncTrackStates, syncUnavailable, syncLikeButtons } from "./ui/track-list.js";
+import { resetLists, syncTrackStates, syncUnavailable, syncLikeButtons } from "./ui/track-list.js";
 import { createPlayerUI } from "./ui/player-ui.js";
-import { toast, announce, openMenu, closeMenu, wireMenu, openDialog, closeDialog, wireDialog } from "./ui/overlays.js";
-import { wireKeyboard, SHORTCUTS } from "./ui/keyboard.js";
+import { toast, announce, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
+import { wireKeyboard } from "./ui/keyboard.js";
 import * as home from "./views/home.js";
 import * as browse from "./views/browse.js";
 import { renderLibrary, renderLiked, renderRecent, renderMine } from "./views/library.js";
 import { renderAlbum, renderArtist, renderCollection } from "./views/detail.js";
+import { createDialogs } from "./app/dialogs.js";
+import { createActions } from "./app/actions.js";
+import { wireSearch } from "./app/search-wiring.js";
+import { createBanner } from "./app/banner.js";
+import { registerOffline } from "./app/offline.js";
 
 injectIcons();
 
@@ -30,10 +33,7 @@ const library = createLibrary({
   isArtist: (id) => !!C.getArtist(id)
 });
 
-const isUnavailable = (id) => {
-  const song = C.getSong(id);
-  return catalogueStore.get().status === "ready" && (!song || !song.audio);
-};
+const isUnavailable = (id) => catalogueStore.get().status === "ready" && !previewFor(id);
 
 function resolveTrack(id) {
   const song = C.getSong(id);
@@ -43,7 +43,7 @@ function resolveTrack(id) {
     title: song.title,
     artist: C.artistName(song),
     album: C.albumTitle(song),
-    src: song.audio,
+    src: previewFor(song.id),
     artwork: [256, 512]
       .map((size) => ({ src: artworkFor(song.cover, size), sizes: size + "x" + size, type: "image/jpeg" }))
       .filter((a) => a.src)
@@ -71,8 +71,8 @@ const ui = createPlayerUI({ player, library, isUnavailable });
 
 const ROUTES = {
   home: (ctx) => home.render(ctx),
-  search: (ctx) => browse.render(ctx, ""),
-  category: (ctx, param) => browse.render(ctx, param),
+  search: (ctx, param, query) => browse.render(ctx, "", query),
+  category: (ctx, param, query) => browse.render(ctx, param, query),
   library: (ctx) => renderLibrary(ctx),
   liked: (ctx) => renderLiked(ctx),
   recent: (ctx) => renderRecent(ctx),
@@ -112,6 +112,8 @@ function markCachedImages(root) {
   });
 }
 
+let search = null;
+
 const router = createRouter({
   routes: ROUTES,
   fallback: "home",
@@ -124,7 +126,7 @@ const router = createRouter({
     const scroll = window.scrollY;
 
     resetLists();
-    const out = ROUTES[route.name](context(), route.param);
+    const out = ROUTES[route.name](context(), route.param, route.query || {});
     view.innerHTML = String(out.html);
     document.title = out.title + " · WaveMusic";
     hydrateArtwork(view);
@@ -132,6 +134,7 @@ const router = createRouter({
     const now = player.store.get();
     syncTrackStates(view, { currentId: now.current, status: now.status });
     updateNav(route.name);
+    if (search) search.onRender(route);
     if (route.unknown) toast("That page does not exist, so here is Listen.");
 
     if (keep) {
@@ -149,6 +152,10 @@ const router = createRouter({
         const target = (options.focus && view.querySelector(options.focus)) || view.querySelector("[data-focus-target]") || view;
         target.focus({ preventScroll: true });
       }
+    } else if (options.focus) {
+      // same page with a new query, such as a reset search
+      const target = view.querySelector(options.focus);
+      if (target) target.focus({ preventScroll: true });
     }
   }
 });
@@ -161,434 +168,12 @@ function updateNav(name) {
   });
 }
 
-// browse: update only the results while typing
+// app modules
 
-const updateResults = debounce(() => {
-  const results = document.getElementById("browse-results");
-  if (!results) return;
-  const route = router.current;
-  resetLists();
-  const out = browse.renderResults(context(), route && route.name === "category" ? route.param : "");
-  results.innerHTML = String(out.html);
-  setText(document.getElementById("browse-summary"), out.summary);
-  hydrateArtwork(results);
-  markCachedImages(results);
-}, 140);
-
-function setQuery(value, source) {
-  browse.browseState.query = value;
-  const top = document.getElementById("top-search");
-  const page = document.getElementById("search-input");
-  if (source !== top && top) top.value = value;
-  if (source !== page && page) page.value = value;
-  const clear = view.querySelector(".browse-clear");
-  if (clear) clear.hidden = !value;
-  const route = router.current;
-  if (!route || (route.name !== "search" && route.name !== "category")) {
-    router.go("#search", { preserveFocus: true });
-    return;
-  }
-  updateResults();
-}
-
-document.addEventListener("input", (event) => {
-  const el = event.target;
-  if (el.id === "top-search" || el.id === "search-input") setQuery(el.value, el);
-});
-
-document.addEventListener("change", (event) => {
-  const el = event.target;
-  if (!view.contains(el) || el.type !== "radio") return;
-  if (el.name === "type") {
-    browse.browseState.type = el.value;
-    updateResults.flush();
-  } else if (el.name === "genre") {
-    router.go(el.value ? "#category/" + el.value : "#search", { preserveFocus: true });
-  }
-});
-
-document.addEventListener("submit", (event) => {
-  const form = event.target;
-  if (form.dataset.action !== "submit-search") return;
-  event.preventDefault();
-  if (form.id === "browse-form") {
-    updateResults.flush();
-    return;
-  }
-  const value = document.getElementById("top-search").value;
-  browse.browseState.query = value;
-  router.go("#search");
-});
-
-// list and track helpers
-
-const idsFrom = (el) => (el.dataset.ids || "").split(",").map(Number).filter((id) => C.getSong(id));
-const songName = (id) => {
-  const song = C.getSong(id);
-  return song ? "“" + song.title + "”" : "Track";
-};
-
-function playFromList(listId, pos) {
-  const list = getList(listId);
-  if (!list) return;
-  const id = list.ids[pos];
-  if (isUnavailable(id)) {
-    toast(songName(id) + " has no preview available.");
-    return;
-  }
-  player.playList(list.ids, pos, list.source);
-}
-
-function trackMenuItems(songId, { listId = null, pos = -1 } = {}) {
-  const song = C.getSong(songId);
-  if (!song) return [];
-  const list = listId ? getList(listId) : null;
-  const items = [
-    { label: "Play next", icon: "queueNext", run: () => queueIds([songId], "next") },
-    { label: "Add to queue", icon: "listPlus", run: () => queueIds([songId], "end") },
-    { label: "Add to playlist…", icon: "plus", run: () => addToPlaylistDialog([songId]) },
-    "separator",
-    song.album
-      ? { label: "Go to album", icon: "album", run: () => router.go("#album/" + song.album) }
-      : { label: "Go to single", icon: "album", run: () => router.go("#album/" + song.cover) },
-    { label: "Go to artist", icon: "user", run: () => router.go("#artist/" + song.artist) }
-  ];
-  if (song.url) {
-    items.push({ label: "Open in Apple Music", icon: "externalLink", run: () => window.open(song.url, "_blank", "noopener") });
-  }
-  if (list && list.playlistId) {
-    const count = list.ids.length;
-    items.push(
-      "separator",
-      { label: "Move up", icon: "arrowUp", disabled: pos <= 0, run: () => library.moveTrack(list.playlistId, pos, pos - 1) },
-      { label: "Move down", icon: "arrowDown", disabled: pos >= count - 1, run: () => library.moveTrack(list.playlistId, pos, pos + 1) },
-      {
-        label: "Remove from this playlist",
-        icon: "trash",
-        run: () => {
-          const playlistId = list.playlistId;
-          const removed = library.removeTrackAt(playlistId, pos);
-          toast("Removed " + songName(songId) + ".", {
-            action: removed && {
-              label: "Undo",
-              run: () => {
-                library.insertTrackAt(playlistId, pos, removed);
-                announce("Put " + songName(songId) + " back.");
-                // the undo button has gone, so focus the restored row instead
-                requestAnimationFrame(() => {
-                  const row = view.querySelector('.track[data-pos="' + pos + '"] .track-main');
-                  if (row) row.focus();
-                });
-              }
-            }
-          });
-        }
-      }
-    );
-  }
-  return items;
-}
-
-function queueIds(ids, where) {
-  if (!ids.length) return;
-  const wasEmpty = !player.store.get().queue.entries.length;
-  if (where === "next") player.playNext(ids);
-  else player.addToQueue(ids);
-  if (wasEmpty) return;
-  const label = ids.length === 1 ? songName(ids[0]) : plural(ids.length, "track");
-  toast(where === "next" ? label + " will play next." : label + " added to the queue.");
-}
-
-// dialogs
-
-function nameForm({ value = "", submitLabel, ignoreId = null, onSubmit }) {
-  return {
-    body: html`<form class="dialog-form" id="name-form" novalidate>
-      <label class="field-label" for="playlist-name">Name</label>
-      <input class="field" id="playlist-name" name="name" type="text" maxlength="60" value="${value}" autocomplete="off" required
-        aria-describedby="name-error" autofocus>
-      <p class="field-error" id="name-error" aria-live="polite"></p>
-      <div class="dialog-actions">
-        <button class="btn" type="button" data-dialog-close>Cancel</button>
-        <button class="btn btn-primary" type="submit">${submitLabel}</button>
-      </div>
-    </form>`,
-    onOpen(dialog) {
-      const form = dialog.querySelector("#name-form");
-      const input = form.querySelector("input");
-      input.select();
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const error = library.validateName(input.value, ignoreId);
-        const out = form.querySelector("#name-error");
-        out.textContent = error;
-        input.setAttribute("aria-invalid", error ? "true" : "false");
-        if (error) {
-          input.focus();
-          return;
-        }
-        closeDialog();
-        onSubmit(input.value.trim());
-      });
-    }
-  };
-}
-
-function newPlaylistDialog(ids = []) {
-  const form = nameForm({
-    submitLabel: "Create",
-    onSubmit(name) {
-      const playlist = library.createPlaylist(name, ids);
-      if (ids.length) toast("Created “" + playlist.name + "” with " + plural(ids.length, "song") + ".");
-      else {
-        toast("Created “" + playlist.name + "”.");
-        router.go("#mine/" + playlist.id);
-      }
-    }
-  });
-  openDialog({ title: ids.length ? "New playlist with " + plural(ids.length, "song") : "New playlist", ...form });
-}
-
-function addToPlaylistDialog(ids) {
-  const playlists = library.store.get().playlists;
-  const title = ids.length === 1 ? "Add " + songName(ids[0]) + " to a playlist" : "Add " + plural(ids.length, "song") + " to a playlist";
-  openDialog({
-    title,
-    body: html`${playlists.length
-        ? html`<ul class="pick-list">${playlists.map(
-            (p) => html`<li><button class="pick" type="button" data-pick="${p.id}">
-              <span class="pick-name">${p.name}</span><span class="pick-meta">${plural(p.tracks.length, "song")}</span></button></li>`
-          )}</ul>`
-        : html`<p class="dialog-text">You have no playlists yet.</p>`}
-      <div class="dialog-actions">
-        <button class="btn" type="button" data-dialog-close>Cancel</button>
-        <button class="btn btn-primary" type="button" data-new-playlist>${raw(icon("plus"))}<span>New playlist</span></button>
-      </div>`,
-    onOpen(dialog) {
-      dialog.querySelector(".dialog-body").addEventListener("click", (event) => {
-        const pick = event.target.closest("[data-pick]");
-        if (pick) {
-          const playlist = library.playlist(pick.dataset.pick);
-          const added = library.addTracks(pick.dataset.pick, ids);
-          closeDialog();
-          if (!added) toast("Already in “" + playlist.name + "”.");
-          else toast("Added " + (ids.length === 1 ? songName(ids[0]) : plural(added, "song")) + " to “" + playlist.name + "”.");
-          return;
-        }
-        if (event.target.closest("[data-new-playlist]")) newPlaylistDialog(ids);
-      });
-    }
-  });
-}
-
-function confirmDialog({ title, text, confirmLabel, onConfirm }) {
-  openDialog({
-    title,
-    body: html`<p class="dialog-text">${text}</p>
-      <div class="dialog-actions">
-        <button class="btn" type="button" data-dialog-close autofocus>Cancel</button>
-        <button class="btn btn-danger" type="button" data-confirm>${confirmLabel}</button>
-      </div>`,
-    onOpen(dialog) {
-      dialog.querySelector("[data-confirm]").addEventListener("click", () => {
-        closeDialog();
-        onConfirm();
-      });
-    }
-  });
-}
-
-function shortcutsDialog() {
-  openDialog({
-    title: "Keyboard shortcuts",
-    body: html`<dl class="shortcuts">${SHORTCUTS.map(([keys, text]) => html`<div><dt><kbd>${keys}</kbd></dt><dd>${text}</dd></div>`)}</dl>
-      <p class="dialog-text">Shortcuts pause while you type in a text field.${
-        mediaSessionSupported() ? " Your keyboard's media keys and the system media controls also work here." : ""
-      }</p>`
-  });
-}
-
-function uniqueName(base) {
-  let name = base;
-  let n = 2;
-  while (library.validateName(name)) name = base + " " + n++;
-  return name;
-}
-
-async function share() {
-  const url = location.href;
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: document.title, url });
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    toast("Link copied to the clipboard.");
-  } catch (err) {
-    if (err && err.name === "AbortError") return;
-    toast("Could not share automatically. Copy the address bar instead.");
-  }
-}
-
-// one delegated click handler for the whole app
-
-const ACTIONS = {
-  "play-ids": (el) => {
-    const ids = idsFrom(el);
-    if (ids.length) player.playList(ids, 0, el.dataset.source || "WaveMusic", el.dataset.shuffle ? { shuffle: true } : {});
-  },
-  "play-list": (el) => playFromList(el.dataset.list, Number(el.dataset.pos)),
-  "queue-ids": (el) => queueIds(idsFrom(el), "next"),
-  "toggle-play": () => player.togglePlay(),
-  next: () => player.next(),
-  prev: () => player.previous(),
-  shuffle: () => {
-    const on = player.toggleShuffle();
-    announce(on ? "Shuffle on" : "Shuffle off");
-  },
-  repeat: () => {
-    const mode = player.cycleRepeat();
-    announce({ off: "Repeat off", all: "Repeat all", one: "Repeat one track" }[mode]);
-  },
-  mute: () => player.toggleMute(),
-  like: (el) => {
-    const id = Number(el.dataset.id);
-    if (!C.getSong(id)) return;
-    const on = library.toggleLike(id);
-    toast(on ? "Added " + songName(id) + " to Liked songs." : "Removed " + songName(id) + " from Liked songs.");
-  },
-  follow: (el) => {
-    const on = library.toggleFollow(el.dataset.id);
-    const artist = C.getArtist(el.dataset.id);
-    toast(on ? "Following " + artist.name + "." : "Unfollowed " + artist.name + ".");
-  },
-  "track-menu": (el) => {
-    const list = getList(el.dataset.list);
-    const pos = Number(el.dataset.pos);
-    if (!list) return;
-    const song = C.getSong(list.ids[pos]);
-    openMenu(el, trackMenuItems(list.ids[pos], { listId: el.dataset.list, pos }), "Options for " + (song ? song.title : "track"));
-  },
-  "deck-menu": (el) => {
-    const id = player.store.get().current;
-    if (id) openMenu(el, trackMenuItems(id), "Options for the current track");
-  },
-  "deck-add-to-playlist": () => {
-    const id = player.store.get().current;
-    if (id) addToPlaylistDialog([id]);
-  },
-  "add-ids-to-playlist": (el) => addToPlaylistDialog(idsFrom(el)),
-  "queue-jump": (el) => player.jumpTo(el.dataset.key),
-  "queue-move": (el) => {
-    const key = el.dataset.key;
-    player.moveInQueue(key, Number(el.dataset.to));
-    // keep focus on the moved row
-    requestAnimationFrame(() => {
-      const row = document.querySelector('.queue-item[data-key="' + CSS.escape(key) + '"]');
-      const again = row && row.querySelector('[data-action="queue-move"]:not([disabled])');
-      if (again) again.focus();
-    });
-  },
-  "queue-remove": (el) => {
-    const item = el.closest(".queue-item");
-    const next = item && (item.nextElementSibling || item.previousElementSibling);
-    const nextKey = next && next.dataset.key;
-    player.removeFromQueue(el.dataset.key);
-    requestAnimationFrame(() => {
-      const target =
-        (nextKey && document.querySelector('.queue-item[data-key="' + CSS.escape(nextKey) + '"] .queue-main')) ||
-        document.getElementById("up-next-heading");
-      if (target) {
-        if (!target.hasAttribute("tabindex") && target.tagName === "H2") target.setAttribute("tabindex", "-1");
-        target.focus();
-      }
-    });
-  },
-  "clear-queue": () => {
-    player.clearUpNext();
-    toast("Cleared the upcoming tracks.");
-  },
-  "open-deck": () => ui.openSheet(),
-  "close-deck": () => ui.closeSheet(),
-  "close-deck-link": () => ui.closeSheet({ restoreFocus: false }),
-  "new-playlist": () => newPlaylistDialog(),
-  "rename-playlist": (el) => {
-    const playlist = library.playlist(el.dataset.id);
-    if (!playlist) return;
-    openDialog({
-      title: "Rename playlist",
-      ...nameForm({
-        value: playlist.name,
-        submitLabel: "Save",
-        ignoreId: playlist.id,
-        onSubmit(name) {
-          library.renamePlaylist(playlist.id, name);
-          toast("Renamed to “" + name + "”.");
-        }
-      })
-    });
-  },
-  "delete-playlist": (el) => {
-    const playlist = library.playlist(el.dataset.id);
-    if (!playlist) return;
-    confirmDialog({
-      title: "Delete “" + playlist.name + "”?",
-      text: "This removes the playlist from this browser. It cannot be undone. Songs stay in the catalogue.",
-      confirmLabel: "Delete playlist",
-      onConfirm() {
-        library.deletePlaylist(playlist.id);
-        toast("Deleted “" + playlist.name + "”.");
-        router.go("#library");
-      }
-    });
-  },
-  "copy-collection": (el) => {
-    const collection = C.getCollection(el.dataset.id);
-    if (!collection) return;
-    const playlist = library.createPlaylist(uniqueName(collection.title), collection.tracks);
-    toast("Saved as “" + playlist.name + "” in your Library.");
-  },
-  "clear-history": () =>
-    confirmDialog({
-      title: "Clear listening history?",
-      text: "This removes every entry from Recently played in this browser.",
-      confirmLabel: "Clear history",
-      onConfirm() {
-        library.clearHistory();
-        toast("History cleared.");
-      }
-    }),
-  share: () => share(),
-  shortcuts: () => shortcutsDialog(),
-  "clear-search": () => {
-    const input = document.getElementById("search-input");
-    setQuery("", null);
-    updateResults.flush();
-    if (input) input.focus();
-  },
-  "reset-browse": () => {
-    browse.browseState.query = "";
-    browse.browseState.type = "all";
-    const top = document.getElementById("top-search");
-    if (top) top.value = "";
-    router.go("#search", { focus: "#search-input" });
-    if (router.current.name === "search") document.getElementById("search-input").focus();
-  },
-  skip: (el, event) => {
-    event.preventDefault();
-    const target = view.querySelector("[data-focus-target]") || view;
-    target.focus();
-  }
-};
-
-document.addEventListener("click", (event) => {
-  const el = event.target.closest("[data-action]");
-  if (!el || el.tagName === "FORM") return;
-  const run = ACTIONS[el.dataset.action];
-  if (!run) return;
-  if (el.getAttribute("aria-disabled") === "true") return;
-  run(el, event);
-});
+search = wireSearch({ view, router, context, markCachedImages });
+const dialogs = createDialogs({ library, router });
+createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable });
+const renderBanner = createBanner(document.getElementById("catalogue-banner"));
 
 // store subscriptions
 
@@ -608,46 +193,15 @@ library.store.subscribe((next, prev) => {
     route.name === "mine" ||
     (route.name === "liked" && next.liked !== prev.liked) ||
     (route.name === "recent" && next.history !== prev.history) ||
-    (route.name === "artist" && next.followed !== prev.followed);
+    (route.name === "artist" && next.followed !== prev.followed) ||
+    // the "because you liked" shelf on the browse start page
+    (route.name === "search" && !browse.browseQuery(route.query).q && next.liked !== prev.liked);
   if (affects) router.refresh();
 });
 
-const banner = document.getElementById("catalogue-banner");
-let bannerTimer = null;
-function renderBanner(state) {
-  clearTimeout(bannerTimer);
-  if (state.status === "loading") {
-    // only mention loading if it takes a moment
-    bannerTimer = setTimeout(() => {
-      banner.innerHTML = String(html`<span class="banner-dot" aria-hidden="true"></span><span>Loading previews and artwork from Apple Music…</span>`);
-      banner.dataset.tone = "info";
-      banner.hidden = false;
-    }, 700);
-    return;
-  }
-  if (state.status === "error") {
-    banner.innerHTML = String(html`${raw(icon("alert"))}<span>${state.error} Track listings still work, but nothing can play.</span>
-      <button class="btn" type="button" data-action="retry-catalogue">Try again</button>`);
-    banner.dataset.tone = "error";
-    banner.hidden = false;
-    return;
-  }
-  if (state.status === "ready" && state.savedAt) {
-    // apple was unreachable, so the app runs on the last lookup it saved
-    const day = new Date(state.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    banner.innerHTML = String(html`${raw(icon("alert"))}<span>Apple Music could not be reached, so WaveMusic is using the previews it saved on ${day}. Most should still play.</span>
-      <button class="btn" type="button" data-action="retry-catalogue">Try again</button>`);
-    banner.dataset.tone = "info";
-    banner.hidden = false;
-    return;
-  }
-  banner.hidden = true;
-}
-
-ACTIONS["retry-catalogue"] = () => loadCatalogue({ storage });
-
 catalogueStore.subscribe((next, prev) => {
   renderBanner(next);
+  document.documentElement.dataset.catalogue = next.status;
   if (next.status === "ready" && prev.status !== "ready") {
     hydrateArtwork(document);
     syncUnavailable(view, isUnavailable);
@@ -663,7 +217,7 @@ wireMenu();
 wireDialog();
 wireKeyboard({
   player,
-  onShortcuts: shortcutsDialog,
+  onShortcuts: dialogs.shortcuts,
   onSearch() {
     const input = document.getElementById("search-input") || document.getElementById("top-search");
     if (input && input.offsetParent !== null) input.focus();
@@ -692,3 +246,4 @@ window.addEventListener("online", () => {
 router.start();
 player.restore((id) => !!C.getSong(id));
 loadCatalogue({ storage });
+registerOffline();

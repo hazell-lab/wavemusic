@@ -161,7 +161,9 @@
 
   <!-- compact player for tablets and phones -->
   <div class="mini" id="mini" data-status="idle">
-    <div class="mini-progress" aria-hidden="true"><span id="mini-progress"></span></div>
+    <div class="mini-progress"><span id="mini-progress" aria-hidden="true"></span>
+      <input class="mini-seek" id="mini-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek in the preview" disabled>
+    </div>
     <button class="mini-open" type="button" data-action="open-deck" id="mini-open" aria-label="Open player">
       <img class="mini-art" id="mini-art" src="assets/images/default-cover.svg" alt="" width="96" height="96" decoding="async">
       <span class="mini-text">

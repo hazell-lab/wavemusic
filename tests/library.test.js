@@ -132,3 +132,20 @@ test("storage survives a throwing backend", () => {
   const lib = createLibrary({ storage, isSong, isArtist });
   assert.equal(lib.toggleLike(3), true);
 });
+
+test("uniqueName numbers taken names and always fits the length limit", () => {
+  let lib = ops.emptyLibrary();
+  assert.equal(ops.uniqueName("Chill Mix", lib), "Chill Mix");
+  lib = ops.createPlaylist(lib, "Chill Mix").lib;
+  assert.equal(ops.uniqueName("Chill Mix", lib), "Chill Mix 2");
+  lib = ops.createPlaylist(lib, "Chill Mix 2").lib;
+  assert.equal(ops.uniqueName("Chill Mix", lib), "Chill Mix 3");
+
+  // a 60-character name used to loop forever, because "name 2" was too long to be valid
+  const long = "x".repeat(60);
+  lib = ops.createPlaylist(ops.emptyLibrary(), long).lib;
+  const next = ops.uniqueName(long, lib);
+  assert.equal(next.length, 60);
+  assert.ok(next.endsWith(" 2"));
+  assert.equal(ops.validateName(next, lib), "");
+});

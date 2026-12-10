@@ -13,7 +13,10 @@ const TIMEOUT_MS = 12000;
 // savedAt is set when the app runs on an expired cache because apple could not be reached
 export const catalogueStore = createStore({ status: "idle", error: "", missing: 0, savedAt: 0 });
 
-// cover key -> apple artwork template (contains "100x100bb")
+// what apple tells us, kept here rather than written onto the catalogue objects.
+// song id -> { audio, art, url }, artist id -> apple music url, cover key -> artwork template
+const TRACKS = new Map();
+const ARTIST_URLS = new Map();
 const ARTWORK = new Map();
 
 // resize an apple artwork url to the size we display
@@ -24,8 +27,16 @@ export function sizedArtwork(template, size) {
 
 export const artworkFor = (coverKey, size = 300) => sizedArtwork(ARTWORK.get(coverKey) || "", size);
 
-// copy the api results onto songs, albums and artists
+// the 30-second preview, the apple music page and the artist page, or "" when unknown
+export const previewFor = (songId) => (TRACKS.get(Number(songId)) || {}).audio || "";
+export const appleUrlFor = (songId) => (TRACKS.get(Number(songId)) || {}).url || "";
+export const artistUrlFor = (artistId) => ARTIST_URLS.get(artistId) || "";
+
+// index the api results by song, artist and cover. a new lookup replaces the old one
 function applyResults(results) {
+  TRACKS.clear();
+  ARTIST_URLS.clear();
+  ARTWORK.clear();
   const byTrack = new Map();
   (results || []).forEach((r) => {
     if (r && r.trackId) byTrack.set(r.trackId, r);
@@ -36,21 +47,18 @@ function applyResults(results) {
     const r = byTrack.get(song.appleId);
     if (!r || !r.previewUrl) missing += 1;
     if (!r) return;
-    song.audio = r.previewUrl || "";
-    song.art = r.artworkUrl100 || "";
-    song.url = r.trackViewUrl || "";
-    const artist = getArtist(song.artist);
-    if (artist && !artist.url && r.artistViewUrl) artist.url = r.artistViewUrl;
+    TRACKS.set(song.id, { audio: r.previewUrl || "", art: r.artworkUrl100 || "", url: r.trackViewUrl || "" });
+    if (r.artistViewUrl && getArtist(song.artist) && !ARTIST_URLS.has(song.artist)) ARTIST_URLS.set(song.artist, r.artistViewUrl);
   });
 
   // an album or single uses the artwork of its first song that has one
+  const artOf = (id) => (TRACKS.get(id) || {}).art || "";
   ALBUMS.forEach((album) => {
-    const withArt = album.tracks.map((id) => SONGS.find((s) => s.id === id)).find((s) => s && s.art);
-    if (withArt) ARTWORK.set(album.id, withArt.art);
+    const withArt = album.tracks.find((id) => artOf(id));
+    if (withArt) ARTWORK.set(album.id, artOf(withArt));
   });
   SINGLES.forEach((single) => {
-    const song = SONGS.find((s) => s.id === single.song);
-    if (song && song.art) ARTWORK.set(single.id, song.art);
+    if (artOf(single.song)) ARTWORK.set(single.id, artOf(single.song));
   });
   return missing;
 }

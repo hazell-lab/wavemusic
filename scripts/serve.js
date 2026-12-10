@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)), process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : ".");
 const portFlag = process.argv.indexOf("--port");
-const port = Number(portFlag > -1 ? process.argv[portFlag + 1] : process.env.PORT) || 5173;
+const rawPort = portFlag > -1 ? process.argv[portFlag + 1] : process.env.PORT;
+// port 0 asks the system for any free port, which the smoke test uses
+const port = rawPort !== undefined && rawPort !== "" && Number.isInteger(Number(rawPort)) ? Number(rawPort) : 5173;
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -19,6 +21,8 @@ const TYPES = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
   ".md": "text/plain; charset=utf-8"
 };
 
@@ -45,5 +49,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, () => {
-  console.log("WaveMusic is running at http://localhost:" + port + " (serving " + path.relative(process.cwd(), root || ".") + ")");
+  console.log("WaveMusic is running at http://localhost:" + server.address().port + " (serving " + path.relative(process.cwd(), root || ".") + ")");
 });

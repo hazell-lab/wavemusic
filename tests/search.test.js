@@ -64,3 +64,33 @@ test("catalogue data is consistent", () => {
   C.COLLECTIONS.forEach((c) => assert.ok(C.PALETTES[c.id], "palette for " + c.id));
   C.GENRES.forEach((g) => assert.ok(C.PALETTES[g.id], "palette for " + g.id));
 });
+
+test("an era filter alone lists that decade, and combines with words", () => {
+  const r = search(catalogue, "", { era: "2000s" });
+  assert.ok(r.songs.length > 0);
+  assert.ok(r.songs.every((s) => s.year >= 2000 && s.year < 2010));
+  assert.ok(r.albums.every((a) => a.year >= 2000 && a.year < 2010));
+  assert.equal(r.collections.length, 0);
+  // artists only appear when one of their songs is from that decade
+  r.artists.forEach((a) => assert.ok(C.SONGS.some((s) => s.artist === a.id && s.year >= 2000 && s.year < 2010)));
+  const both = search(catalogue, "weeknd", { era: "2020s" });
+  assert.ok(both.songs.length > 0);
+  assert.ok(both.songs.every((s) => s.year >= 2020 && C.artistName(s) === "The Weeknd"));
+});
+
+test("decades are counted from the catalogue, newest first", () => {
+  const list = C.decades();
+  assert.deepEqual(list.map((d) => d.id), [...list.map((d) => d.id)].sort().reverse());
+  assert.equal(list.reduce((sum, d) => sum + d.count, 0), C.SONGS.length);
+});
+
+test("songsLike favours the same artist and genre, and skips the seed and exclusions", () => {
+  const seed = C.getSong(1);
+  const picks = C.songsLike(1, { limit: 5 });
+  assert.ok(picks.length > 0 && picks.length <= 5);
+  assert.ok(!picks.some((s) => s.id === 1));
+  assert.equal(picks[0].artist, seed.artist);
+  const skipped = C.songsLike(1, { exclude: [picks[0].id] });
+  assert.ok(!skipped.some((s) => s.id === picks[0].id));
+  assert.deepEqual(C.songsLike(99999), []);
+});

@@ -8,7 +8,7 @@ import { getSong, artistName, albumTitle, getArtist, paletteFor } from "../data/
 import { artworkFor } from "../data/apple.js";
 import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
-import { popLike } from "./track-list.js";
+import { popLike, gripHandle } from "./track-list.js";
 import { upNext } from "../player/queue.js";
 
 const SHEET_QUERY = "(max-width: 1099px)";
@@ -54,6 +54,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     miniArtist: $("#mini-artist"),
     miniTime: $("#mini-time"),
     miniProgress: $("#mini-progress"),
+    miniSeek: $("#mini-seek"),
     playButtons: Array.from(document.querySelectorAll("[data-play-button]"))
   };
 
@@ -70,6 +71,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     const has = !!song;
     el.tools.hidden = !has;
     el.seek.disabled = !has;
+    el.miniSeek.disabled = !has;
     if (!song) {
       setText(el.title, "Nothing playing");
       el.sub.textContent = "Pick a track, or start the chart.";
@@ -171,7 +173,29 @@ export function createPlayerUI({ player, library, isUnavailable }) {
 
   // up next
 
+  // where each queue row was, so moved rows can slide from there instead of jumping
+  function queuePositions() {
+    const out = new Map();
+    el.queue.querySelectorAll(".queue-item").forEach((item) => out.set(item.dataset.key, item.getBoundingClientRect().top));
+    return out;
+  }
+
+  function slideFrom(before) {
+    if (!before.size || prefersReducedMotion() || el.queue.offsetParent === null) return;
+    el.queue.querySelectorAll(".queue-item").forEach((item) => {
+      const was = before.get(item.dataset.key);
+      if (was === undefined) return;
+      const shift = was - item.getBoundingClientRect().top;
+      if (Math.abs(shift) < 1) return;
+      item.animate([{ transform: "translateY(" + shift + "px)" }, { transform: "none" }], {
+        duration: 260,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)"
+      });
+    });
+  }
+
   function renderQueue(state) {
+    const before = queuePositions();
     const upcoming = upNext(state.queue);
     const startAt = state.queue.index + 1;
     el.queueEmpty.hidden = upcoming.length > 0;
@@ -185,6 +209,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
         const position = startAt + i;
         const unavailable = isUnavailable(song.id);
         return String(html`<li class="queue-item${unavailable ? " is-unavailable" : ""}" data-key="${entry.key}">
+          ${upcoming.length > 1 ? gripHandle(song.title) : ""}
           <button class="queue-main" type="button" data-action="queue-jump" data-key="${entry.key}"
             aria-label="Play ${song.title} by ${artistName(song)} now${unavailable ? ", preview unavailable" : ""}">
             ${songArt(song.id, { size: 120, className: "queue-art" })}
@@ -201,6 +226,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
         </li>`);
       })
       .join("");
+    slideFrom(before);
   }
 
   // progress
@@ -215,6 +241,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       el.seek.value = String(Math.round(ratio * 1000));
       el.seek.style.setProperty("--fill", ratio * 100 + "%");
       el.miniProgress.style.transform = "scaleX(" + ratio + ")";
+      el.miniSeek.value = el.seek.value;
     }
     if (force || second !== lastSecond) {
       lastSecond = second;
@@ -222,6 +249,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       setText(el.total, duration ? formatTime(duration) : "0:00");
       setText(el.miniTime, duration ? formatTime(time) + " / " + formatTime(duration) : "");
       el.seek.setAttribute("aria-valuetext", formatTime(time) + " of " + formatTime(duration));
+      el.miniSeek.setAttribute("aria-valuetext", formatTime(time) + " of " + formatTime(duration));
     }
   }
 
@@ -239,20 +267,25 @@ export function createPlayerUI({ player, library, isUnavailable }) {
 
   // inputs
 
-  el.seek.addEventListener("input", () => {
-    seeking = true;
-    const ratio = Number(el.seek.value) / 1000;
-    el.seek.style.setProperty("--fill", ratio * 100 + "%");
-    setText(el.current, formatTime(ratio * player.duration));
-  });
-  el.seek.addEventListener("change", () => {
-    const ratio = Number(el.seek.value) / 1000;
-    player.seek(ratio * player.duration);
-    seeking = false;
-    drawProgress(true);
-  });
-  el.seek.addEventListener("blur", () => {
-    seeking = false;
+  // the deck's seek bar and the mini player's thin one behave the same
+  [el.seek, el.miniSeek].forEach((range) => {
+    range.addEventListener("input", () => {
+      seeking = true;
+      const ratio = Number(range.value) / 1000;
+      el.seek.style.setProperty("--fill", ratio * 100 + "%");
+      el.miniProgress.style.transform = "scaleX(" + ratio + ")";
+      setText(el.current, formatTime(ratio * player.duration));
+      setText(el.miniTime, player.duration ? formatTime(ratio * player.duration) + " / " + formatTime(player.duration) : "");
+    });
+    range.addEventListener("change", () => {
+      const ratio = Number(range.value) / 1000;
+      player.seek(ratio * player.duration);
+      seeking = false;
+      drawProgress(true);
+    });
+    range.addEventListener("blur", () => {
+      seeking = false;
+    });
   });
 
   el.volume.addEventListener("input", () => player.setVolume(Number(el.volume.value) / 100));

@@ -1,5 +1,6 @@
-# runs the tests, builds dist/ and publishes it to github pages.
-# a failing test or a broken reference stops the deploy, so the live site keeps the last good build.
+# lints, runs the unit tests, builds dist/, runs the browser smoke test against
+# the build and publishes it to github pages. any failure stops the deploy, so
+# the live site keeps the last good build.
 
 name: Deploy to GitHub Pages
 
@@ -24,8 +25,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - run: npm run lint
       - run: npm test
-      - run: npm run build
+      # the smoke test builds dist/ first and drives the runner's google chrome
+      - run: npm run e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

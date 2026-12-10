@@ -9,6 +9,15 @@ export const DEFAULT_COVER = "assets/images/default-cover.svg";
 const collectionCover = (id) => "assets/playlists/" + id + "/cover.svg";
 
 const RETRIES = 2;
+const MAX_ART = 1200;
+
+// apple serves any size, so high-density screens get a sharper copy
+export function artworkSrcset(coverKey, size) {
+  const one = artworkFor(coverKey, size);
+  if (!one) return "";
+  const two = Math.min(size * 2, MAX_ART);
+  return two > size ? one + " 1x, " + artworkFor(coverKey, two) + " 2x" : "";
+}
 
 function img({ src, alt, size, eager, coverKey }) {
   const loading = eager ? "eager" : "lazy";
@@ -17,7 +26,9 @@ function img({ src, alt, size, eager, coverKey }) {
   if (!src) {
     return html`<img alt="${alt}" width="${size}" height="${size}" loading="${loading}" decoding="async"${data} hidden>`;
   }
-  return html`<img src="${src}" alt="${alt}" width="${size}" height="${size}" loading="${loading}" decoding="async"${priority}${data}>`;
+  const srcset = coverKey ? artworkSrcset(coverKey, size) : "";
+  const set = srcset ? html` srcset="${srcset}"` : "";
+  return html`<img src="${src}"${set} alt="${alt}" width="${size}" height="${size}" loading="${loading}" decoding="async"${priority}${data}>`;
 }
 
 // cover for an album or single key
@@ -73,8 +84,11 @@ export function mosaicArt(songIds, { size = 300, className = "" } = {}) {
 export function hydrateArtwork(root) {
   root.querySelectorAll("img[data-art-cover]").forEach((el) => {
     if (el.getAttribute("src")) return;
-    const url = artworkFor(el.dataset.artCover, Number(el.dataset.artSize) || 300);
+    const size = Number(el.dataset.artSize) || 300;
+    const url = artworkFor(el.dataset.artCover, size);
     if (!url) return;
+    const srcset = artworkSrcset(el.dataset.artCover, size);
+    if (srcset) el.srcset = srcset;
     el.src = url;
     el.hidden = false;
   });

@@ -5,6 +5,7 @@ import { html, raw } from "../core/dom.js";
 import { plural } from "../core/format.js";
 import * as C from "../data/catalogue.js";
 import { search } from "../search/search.js";
+import { formatHash } from "../router.js";
 import { trackList } from "../ui/track-list.js";
 import { sectionHead, albumTile, singleTile, collectionTile, artistTile, emptyState, artistIndex, playButton, ico } from "./parts.js";
 
@@ -16,8 +17,46 @@ const TYPES = [
   ["collections", "Collections"]
 ];
 
-// remembered between visits to the page
-export const browseState = { query: "", type: "all" };
+// the search lives in the address (#search?q=love&type=songs), so a reload,
+// back and forward, and a shared link all show the same results
+export function browseQuery(query = {}) {
+  const q = typeof query.q === "string" ? query.q : "";
+  const type = TYPES.some(([value]) => value === query.type) ? query.type : "all";
+  const era = C.decades().some((d) => d.id === query.era) ? query.era : "";
+  return { q, type, era };
+}
+
+// the address for a browse state, on the plain search page or inside a genre
+export const browseHash = (genreId, state) =>
+  formatHash(genreId ? "category" : "search", genreId || "", { q: state.q, type: state.type === "all" ? "" : state.type, era: state.era });
+
+// a shelf built from what this person liked or played last
+function becauseShelf(ctx) {
+  const seedId = (ctx.lib.liked[0] || ctx.lib.history[0] || {}).id;
+  const seed = C.getSong(seedId);
+  if (!seed) return "";
+  const songs = C.songsLike(seed.id, { exclude: ctx.lib.liked.map((x) => x.id) });
+  if (!songs.length) return "";
+  const ids = songs.map((s) => s.id);
+  const why = ctx.lib.liked[0] && ctx.lib.liked[0].id === seed.id ? "Because you liked" : "Because you played";
+  return html`<section class="section" aria-labelledby="browse-because">
+    ${sectionHead("“" + seed.title + "”", {
+      id: "browse-because",
+      kicker: why,
+      action: playButton(ids, why + " " + seed.title, { label: "Play these", primary: false })
+    })}
+    ${trackList({ id: "browse-because", ids, source: why + " " + seed.title, ctx: ctx.track })}
+  </section>`;
+}
+
+function decadeShelf() {
+  return html`<ul class="decades">${C.decades().map(
+    (d) => html`<li><a class="decade" href="${formatHash("search", "", { era: d.id })}">
+      <span class="decade-name">${d.id.slice(0, 3)}<span class="decade-zero">${d.id.slice(3)}</span></span>
+      <span class="decade-count">${plural(d.count, "song")}</span>
+    </a></li>`
+  )}</ul>`;
+}
 
 const catalogue = {
   songs: C.SONGS,
@@ -51,15 +90,20 @@ function genreGrid() {
   })}</ul>`;
 }
 
-export function renderResults(ctx, genreId) {
+export function renderResults(ctx, genreId, state) {
   const genre = C.getGenre(genreId);
-  const query = browseState.query;
-  const result = search(catalogue, query, { type: browseState.type, genre: genre ? genre.genre : "" });
+  const { q: query, type, era } = browseQuery(state);
+  const result = search(catalogue, query, { type, genre: genre ? genre.genre : "", era });
 
-  if (!query.trim() && !genre) {
+  if (!query.trim() && !genre && !era) {
     return {
       summary: "",
-      html: html`<section class="section" aria-labelledby="browse-genres">
+      html: html`${becauseShelf(ctx)}
+        <section class="section" aria-labelledby="browse-decades">
+          ${sectionHead("By decade", { id: "browse-decades", kicker: "Go back in time" })}
+          ${decadeShelf()}
+        </section>
+        <section class="section" aria-labelledby="browse-genres">
           ${sectionHead("Genres", { id: "browse-genres", kicker: "Start somewhere" })}
           ${genreGrid()}
         </section>
@@ -70,7 +114,7 @@ export function renderResults(ctx, genreId) {
     };
   }
 
-  const scope = genre ? " in " + genre.title : "";
+  const scope = (genre ? " in " + genre.title : "") + (era ? " from the " + era : "");
   if (!result.total) {
     return {
       summary: query.trim() ? "No results for " + query.trim() + scope : "Nothing" + scope + " for this filter",
@@ -91,9 +135,9 @@ export function renderResults(ctx, genreId) {
       ${sectionHead("Songs", {
         id: "results-songs",
         kicker: plural(result.songs.length, "track"),
-        action: playButton(songIds, genre && !query.trim() ? genre.title : "Search results", { label: "Play these", primary: false })
+        action: playButton(songIds, !query.trim() ? (genre ? genre.title : "The " + era) : "Search results", { label: "Play these", primary: false })
       })}
-      ${trackList({ id: "results-songs", ids: songIds, source: genre && !query.trim() ? genre.title : "Search: " + query.trim(), ctx: ctx.track })}
+      ${trackList({ id: "results-songs", ids: songIds, source: !query.trim() ? (genre ? genre.title : "The " + era) : "Search: " + query.trim(), ctx: ctx.track })}
     </section>`);
   }
   if (result.artists.length) {
@@ -117,16 +161,17 @@ export function renderResults(ctx, genreId) {
   return { summary, html: html`${parts}` };
 }
 
-export function render(ctx, genreId = "") {
+export function render(ctx, genreId = "", query = {}) {
   const genre = C.getGenre(genreId);
+  const state = browseQuery(query);
   const genreOptions = [["", "All genres"], ...C.GENRES.map((g) => [g.id, g.title])];
-  const results = renderResults(ctx, genre ? genre.id : "");
+  const results = renderResults(ctx, genre ? genre.id : "", state);
 
   return {
     title: genre ? genre.title : "Browse",
     html: html`<header class="page-head">
-        <p class="kicker">${genre ? "Genre" : "Search the catalogue"}</p>
-        <h1 class="page-title" tabindex="-1" data-focus-target>${genre ? genre.title : "Browse"}</h1>
+        <p class="kicker">${genre ? "Genre" : state.era ? "Decade" : "Search the catalogue"}</p>
+        <h1 class="page-title" tabindex="-1" data-focus-target>${genre ? genre.title : state.era ? "The " + state.era : "Browse"}</h1>
         ${genre ? html`<p class="page-sub">${plural(C.songsOfGenre(genre.genre).length, "song")}, ${plural(C.ARTISTS.filter((a) => a.genre === genre.genre).length, "artist")}</p>` : ""}
       </header>
 
@@ -134,15 +179,19 @@ export function render(ctx, genreId = "") {
         <label class="sr-only" for="search-input">Search songs, artists, albums and collections</label>
         <div class="browse-input">
           ${ico("search")}
-          <input id="search-input" type="search" value="${browseState.query}" placeholder="Search by song, artist, album or mood"
+          <input id="search-input" type="search" value="${state.q}" placeholder="Search by song, artist, album or mood"
             autocomplete="off" spellcheck="false" aria-describedby="browse-summary">
           <button class="icon-btn browse-clear" type="button" data-action="clear-search" aria-label="Clear search"${
-            browseState.query ? "" : raw(" hidden")
+            state.q ? "" : raw(" hidden")
           }>${ico("close")}</button>
         </div>
         <div class="browse-filters">
-          ${radios("type", TYPES, browseState.type, "Result type")}
+          ${radios("type", TYPES, state.type, "Result type")}
           ${radios("genre", genreOptions, genre ? genre.id : "", "Genre")}
+          ${state.era
+            ? html`<a class="filter-chip" href="${browseHash(genre ? genre.id : "", { ...state, era: "" })}" aria-label="Remove the ${state.era} filter">
+                <span>${state.era}</span>${ico("close")}</a>`
+            : ""}
         </div>
       </form>
 

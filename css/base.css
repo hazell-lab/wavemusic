@@ -617,6 +617,44 @@ kbd {
   z-index: calc(var(--z-base) + 1);
 }
 
+/* a slow sheen while the catalogue or an image is still on its way */
+@keyframes art-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-base);
+  background: linear-gradient(100deg, transparent 30%, var(--raise-2) 50%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-catalogue="loading"] .art:not(.art-empty)::before,
+.art:has(> img[src]:not(.is-loaded):not(.is-broken))::before {
+  opacity: 1;
+  animation: art-sheen 1.6s var(--ease) infinite;
+}
+
+.art-mosaic::before {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-catalogue="loading"] .art:not(.art-empty)::before,
+  .art:has(> img[src]:not(.is-loaded):not(.is-broken))::before {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
 .art-mosaic {
   display: grid;
   grid-template-columns: 1fr 1fr;

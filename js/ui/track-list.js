@@ -22,11 +22,17 @@ export const getList = (id) => lists.get(id) || null;
 //   ctx        { isLiked, currentId, status, isUnavailable }
 export function trackList({ id, ids, source, variant = "default", playlistId = null, note = null, ctx, label }) {
   lists.set(id, { ids: ids.slice(), source, playlistId });
-  const rows = ids.map((songId, pos) => trackRow({ listId: id, songId, pos, variant, note, ctx })).join("");
-  return html`<ol class="tracks tracks-${variant}" data-list="${id}" aria-label="${label || source}">${raw(rows)}</ol>`;
+  const reorder = !!playlistId && ids.length > 1;
+  const rows = ids.map((songId, pos) => trackRow({ listId: id, songId, pos, variant, note, ctx, reorder })).join("");
+  return html`<ol class="tracks tracks-${variant}${reorder ? " tracks-reorder" : ""}" data-list="${id}" aria-label="${label || source}">${raw(rows)}</ol>`;
 }
 
-function trackRow({ listId, songId, pos, variant, note, ctx }) {
+// a pointer-only grip. keyboard and screen reader users get move up and move
+// down in the row menu instead, so the grip stays out of the tab order
+export const gripHandle = (title) =>
+  html`<span class="drag-handle" aria-hidden="true" title="Drag to move ${title}">${raw(icon("grip"))}</span>`;
+
+function trackRow({ listId, songId, pos, variant, note, ctx, reorder = false }) {
   const song = getSong(songId);
   if (!song) return "";
   const isCurrent = ctx.currentId === song.id;
@@ -40,6 +46,7 @@ function trackRow({ listId, songId, pos, variant, note, ctx }) {
 
   return String(html`<li class="track${isCurrent ? " is-current" : ""}${playing ? " is-playing" : ""}${unavailable ? " is-unavailable" : ""}"
     data-track-id="${song.id}" data-pos="${pos}"${isCurrent ? raw(' aria-current="true"') : ""}>
+    ${reorder ? gripHandle(song.title) : ""}
     <button class="track-main" type="button" data-action="play-list" data-list="${listId}" data-pos="${pos}">
       <span class="track-num" aria-hidden="true"><span class="track-index">${number}</span><span class="eq"><i></i><i></i><i></i></span></span>
       ${variant === "album" ? "" : songArt(song.id, { size: 120, className: "track-art" })}

@@ -505,6 +505,48 @@
   overflow: hidden;
 }
 
+/* the bar grows when it can be grabbed; the range input on top is invisible
+   but has a taller hit area than the 2px line */
+.mini-progress {
+  overflow: visible;
+  transition: height var(--fast), top var(--fast);
+}
+
+.mini:hover .mini-progress,
+.mini-progress:has(.mini-seek:active),
+.mini-progress:has(.mini-seek:focus-visible) {
+  top: -2px;
+  height: 4px;
+}
+
+.mini-progress:has(.mini-seek:focus-visible) {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.mini-seek {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -9px;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mini-seek:disabled {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .mini-seek {
+    top: -12px;
+    height: 26px;
+  }
+}
+
 .mini-progress span {
   display: block;
   height: 100%;
@@ -703,5 +745,19 @@
 
   .up-next {
     padding: var(--space-4) var(--gutter) var(--space-7);
+  }
+}
+
+/* the queue grip sits at the start of each row */
+.queue-item .drag-handle {
+  flex: none;
+  width: 24px;
+  align-self: stretch;
+  margin-left: 2px;
+}
+
+@media (pointer: coarse) {
+  .queue-item .drag-handle {
+    width: 36px;
   }
 }

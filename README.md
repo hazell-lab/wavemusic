@@ -27,8 +27,9 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 8. [Browser APIs used](#browser-apis-used)
 9. [Keyboard shortcuts](#keyboard-shortcuts)
 10. [Accessibility](#accessibility)
-11. [Limitations](#limitations)
-12. [Credits and copyright](#credits-and-copyright)
+11. [Browser support](#browser-support)
+12. [Limitations](#limitations)
+13. [Credits and copyright](#credits-and-copyright)
 
 ---
 
@@ -40,22 +41,25 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 - Shows the track, artist, album, artwork and a live status lamp: idle, loading, playing, paused or error.
 - Remembers the queue, track, position, volume, shuffle and repeat. After a reload the session comes back paused, at the same position.
 - If a preview fails, the player says so, shows a toast and moves on to the next playable track. It stops after one full pass, so it never loops on broken tracks.
+- On tablets and phones the thin progress line on the mini player is also a seek bar.
 
 **Queue**
-- "Up next" list with play now, move up, move down and remove.
+- "Up next" list with play now, move up, move down and remove. Rows can also be dragged by their grip; moved rows slide into place.
 - Play next, add to queue and clear up next.
 - Shuffle keeps the original order, so turning shuffle off puts the queue back the way it was.
 
 **Library and playlists** (stored in this browser)
 - Like songs and follow artists.
-- Create, rename and delete your own playlists. You can add songs or whole albums, remove songs and reorder them.
+- Create, rename and delete your own playlists. You can add songs or whole albums, remove songs (with Undo) and reorder them by dragging the grip or with Move up and Move down.
 - Save any curated collection or mix as your own playlist.
 - Recently played history, which you can clear.
 - Names are checked: they can't be empty, can't repeat and are capped at 60 characters. They are always shown escaped, so a name such as `<b>x</b>` is shown as plain text.
 
 **Browse and search**
 - Search across songs, albums, artists and collections. Matching ignores accents and case, so "rose" finds ROSÉ. Every word you type must match, and title matches rank above artist matches.
-- Filter by result type and by genre. Ten genre pages.
+- Filter by result type, by genre and by decade. Ten genre pages.
+- The search, its filters and the decade live in the address (`#search?q=love&type=songs`), so a reload, Back and Forward, and a shared link all show the same results.
+- Before you search, Browse offers "Because you liked" (songs near your latest like or play), the decades, the genres and every artist.
 - Clear states when there is nothing to show yet, no results (with a reset button), the catalogue is still loading, or it failed to load (with a retry button).
 
 **Pages**
@@ -72,9 +76,9 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 | Language | HTML, CSS and JavaScript (ES2022 modules) |
 | Framework | None |
 | Runtime dependencies | None. No CDN and no npm packages. The two typefaces are self-hosted WOFF2 files (about 127 KB in all). |
-| Dev dependencies | None. The scripts use Node's built-in modules only. |
-| Tests | Node's built-in test runner (`node --test`) |
-| Tooling | Node 20 or newer for the scripts and tests. The app itself is static files. |
+| Dev dependencies | None. The scripts, the lint and the browser smoke test use Node's built-in modules only. |
+| Tests | Node's built-in test runner (`node --test`) for unit tests, plus an end-to-end smoke test that drives headless Chrome or Edge over the DevTools protocol |
+| Tooling | Node 20 or newer for the scripts and unit tests, Node 22 for the smoke test. The app itself is static files. |
 | Data | iTunes Lookup API: one request for all 63 track ids, cached for 24 hours. If Apple cannot be reached later, the last saved lookup is used. |
 
 ---
@@ -84,21 +88,30 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 ```
 wavemusic/
 ├── .github/workflows/
-│   └── pages.yml           runs the tests, builds dist/ and deploys it to GitHub Pages
+│   └── pages.yml           lints, tests, builds dist/, runs the smoke test and deploys to GitHub Pages
 ├── .gitattributes          keeps lf line endings on every machine
 ├── index.html              app shell: masthead, view, player deck, mini player, tab bar, dialogs
+├── sw.js                   offline shell: serves the app's own files when the network is gone
 ├── css/
 │   ├── base.css            font faces, design tokens (colour, type scale, spacing, motion, touch size), reset, buttons, ranges, artwork, reduced motion
 │   ├── layout.css          page grid, masthead, menus, dialog, toast, breakpoints
 │   ├── player.css          deck, transport, queue, mini player, mobile sheet
 │   └── views.css           page heads, feature, track lists, tiles, browse, library
 ├── js/
-│   ├── main.js             wires everything together and handles all clicks in one place
-│   ├── router.js           hash router (#home, #search, #album/<id>, ...)
+│   ├── main.js             creates the stores, player and router, renders pages, connects the app modules
+│   ├── router.js           hash router (#home, #search?q=..., #album/<id>, ...)
+│   ├── app/
+│   │   ├── actions.js      every click action, the track menu and drag to reorder
+│   │   ├── dialogs.js      playlist name, playlist picker, confirm and shortcuts dialogs
+│   │   ├── search-wiring.js keeps the search fields, the address and the results in step
+│   │   ├── banner.js       the catalogue loading, error and saved-previews banner
+│   │   ├── offline.js      registers the offline shell
+│   │   └── shared.js       small helpers the app modules share
 │   ├── core/               store, storage, formatting and safe html helpers
 │   ├── data/
-│   │   ├── catalogue.js    songs, albums, artists, collections, genres and lookups
-│   │   └── apple.js        loads previews and artwork from the iTunes API, with a cache
+│   │   ├── catalogue-data.js the static data: songs, albums, artists, chart, collections, genres
+│   │   ├── catalogue.js    lookups, decades and "songs like this" over that data
+│   │   └── apple.js        loads previews and artwork from the iTunes API into its own maps, with a cache
 │   ├── player/
 │   │   ├── audio-engine.js wraps the single <audio> element
 │   │   ├── queue.js        pure queue functions (shuffle, step, move, remove)
@@ -106,7 +119,7 @@ wavemusic/
 │   │   └── player.js       the player controller and its state
 │   ├── library/            likes, follows, playlists and history (pure functions plus a store)
 │   ├── search/search.js    accent-insensitive weighted search
-│   ├── ui/                 player ui, track lists, menus and dialogs, icons, artwork, keyboard
+│   ├── ui/                 player ui, track lists, drag to reorder, menus and dialogs, icons, artwork, keyboard
 │   └── views/              one module per page
 ├── assets/
 │   ├── fonts/              Newsreader and IBM Plex Mono (latin subset) with their licences
@@ -114,9 +127,11 @@ wavemusic/
 │   └── playlists/<id>/     generated covers for collections and mixes
 ├── scripts/
 │   ├── serve.js            static dev server
-│   ├── build.js            copies the app to dist/ and checks every local reference
+│   ├── build.js            copies the app to dist/, preloads every module, fills in the offline file list, checks every reference
+│   ├── lint.js             dependency-free lint: syntax, unused and duplicate imports, unused helpers, comment style
 │   └── build-art.js        regenerates the svg covers and icon
 ├── tests/                  unit tests and test helpers (fake audio element, memory storage)
+│   └── e2e/                browser smoke test and its small DevTools protocol client
 └── docs/                   screenshots
 ```
 
@@ -142,13 +157,20 @@ The app uses ES modules, which browsers will not load from a `file://` address, 
 npm run build
 ```
 
-This copies `index.html`, `css/`, `js/`, `assets/` and `LICENSE` into `dist/`. There is no bundling or minifying; the browser loads the modules as they are. The build then checks that every import, stylesheet, script, image and collection cover it references exists. If any do not, it fails and lists them.
+This copies `index.html`, `sw.js`, `css/`, `js/`, `assets/` and `LICENSE` into `dist/`. There is no bundling or minifying; the browser loads the modules as they are. Two things are added on the way:
+
+- a `modulepreload` link for every module, so the browser fetches them all at once instead of discovering imports one level at a time;
+- the offline shell's file list, and a version made from a hash of every file, so a new deploy replaces the old cache.
+
+The build then checks that every import, preload, stylesheet, script, image and collection cover it references exists. If any do not, it fails and lists them.
+
+File names are not content-hashed. GitHub Pages sets its own short cache lifetime and the offline shell fetches from the network first, so a new deploy is picked up without renaming files.
 
 ```bash
 npm run preview
 ```
 
-This serves `dist/` at http://localhost:5174.
+This serves `dist/` at http://localhost:5173.
 
 ```bash
 npm run art
@@ -158,7 +180,7 @@ This regenerates the collection and mix covers, the idle cover and the app icon.
 
 ### Deploy
 
-Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml). It runs the tests, builds `dist/` and publishes only `dist/` to GitHub Pages. If a test fails or a reference is broken, nothing is published and the live site keeps the last good build. Pull requests run the same tests and build without deploying.
+Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml). It runs the lint and the unit tests, builds `dist/`, runs the browser smoke test against that build in the runner's Chrome, and publishes only `dist/` to GitHub Pages. If any step fails, nothing is published and the live site keeps the last good build. Pull requests run the same checks without deploying.
 
 ---
 
@@ -168,18 +190,30 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-56 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+68 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
 | `queue.test.js` | shuffle keeps the current track first and can be undone; repeat modes; next and previous at the edges; insert, move and remove |
 | `audio-engine.test.js` | status changes; a slow `play()` from an old track can't start a newer one; blocked autoplay; media errors; listener cleanup |
 | `player.test.js` | play, pause and toggle; auto-skip of failed tracks with a stop after one pass; repeat one and all; restart versus previous; session save and paused restore; Media Session calls |
-| `library.test.js` | likes, follows, playlist name rules, duplicates, reordering, undoing a removal, history limits, cleaning bad stored data, migrating old likes |
-| `search.test.js` | accent and case folding, ranking, filters, empty queries, and checks that every song points at a real album, artist and genre |
-| `apple.test.js` | artwork sizing, applying API results and caching them, a failed request turning into an error state, falling back to an expired cache when Apple cannot be reached, skipping the request while the cache is fresh, and ignoring damaged cache data |
+| `library.test.js` | likes, follows, playlist name rules, free names for saved collections (also at the 60-character limit), duplicates, reordering, undoing a removal, history limits, cleaning bad stored data, migrating old likes |
+| `search.test.js` | accent and case folding, ranking, genre and decade filters, empty queries, decade counts, "songs like this", and checks that every song points at a real album, artist and genre |
+| `router.test.js` | reading and writing routes with a query, broken escapes |
+| `reorder.test.js` | where a dragged row lands |
+| `lint.test.js` | the lint catches unused and duplicate imports, unused helpers, console calls and capitalised comments, and passes clean code |
+| `apple.test.js` | artwork sizing, applying API results without touching the catalogue, caching them, a failed request turning into an error state, falling back to an expired cache when Apple cannot be reached, skipping the request while the cache is fresh, and ignoring damaged cache data |
 
-DOM rendering and CSS were checked by hand in the browser at desktop, tablet and phone sizes.
+```bash
+npm run lint
+npm run e2e
+```
+
+`npm run lint` checks every script for syntax errors, unused or duplicate imports, unused private helpers, `console.log` in app code and capitalised comments.
+
+`npm run e2e` builds `dist/`, serves it and drives a headless Chrome or Edge through the DevTools protocol, with no packages to install. Apple is replaced by fixtures (a lookup answer, silent previews and blank artwork), so the run is the same every time and needs no network. It plays the chart and pauses, reorders the queue, likes a song, creates a playlist, drags a row with a real mouse, removes a row and undoes it, reloads to check persistence, deletes the playlist, searches and reloads with the query in the address, filters by decade, checks the phone home screen, checks the console stays clean, and finally stops the server and reloads to prove the offline shell works. It needs Node 22 or newer; set `CHROME_PATH` if your browser is installed somewhere unusual.
+
+Layout and visual details were also checked by hand in the browser at desktop, tablet and phone sizes.
 
 ---
 
@@ -209,6 +243,10 @@ DOM rendering and CSS were checked by hand in the browser at desktop, tablet and
 | `inert` | makes the page behind the mobile player sheet unreachable |
 | Web Share / Clipboard | share buttons |
 | `matchMedia` | sheet layout and `prefers-reduced-motion` |
+| History (`replaceState`) | keeping the search in the address while you type, without adding history entries |
+| Pointer Events | dragging rows to reorder them, with mouse, pen or touch |
+| Service Worker + Cache Storage | the offline shell |
+| Web Animations | the slide when queue rows move |
 
 ---
 
@@ -244,11 +282,25 @@ Shortcuts are ignored while you type in a field. They also leave keys alone that
 
 ---
 
+## Browser support
+
+WaveMusic is built for current evergreen browsers. Fully supported:
+
+| Browser | Minimum version | Limited by |
+|---|---|---|
+| Chrome, Edge | 111 | `color-mix()` |
+| Safari (macOS and iOS) | 16.4 | `@property` |
+| Firefox | 121 | `:has()` |
+
+Other features it relies on, all available at those versions: `<dialog>`, `inert`, `dvh` units and ES2022 modules. `text-wrap: balance` (Chrome 114, Safari 17.5) is a refinement: older browsers simply wrap headings normally. Older browsers may load the app but lose some layout and tinting.
+
+---
+
 ## Limitations
 
 - **Previews only.** Apple's API provides 30-second previews. Full tracks are not available.
-- **Needs the internet** for audio and artwork. If the catalogue can't load, the app says so and offers a retry.
-- **Fixed catalogue.** The 63 songs are listed in `js/data/catalogue.js`. Search covers only this catalogue, not all of Apple Music.
+- **Needs the internet** for audio and artwork. After one visit the app itself opens offline, and the last catalogue lookup is reused, but previews and artwork come from Apple and still need a connection. If the catalogue can't load, the app says so and offers a retry.
+- **Fixed catalogue.** The 63 songs are listed in `js/data/catalogue-data.js`. Search covers only this catalogue, not all of Apple Music.
 - **Data stays in one browser.** Likes, playlists and history live in `localStorage`. There are no accounts and no sync.
 - **No artist photos.** The API does not provide them, so artist pages use album artwork with a caption saying which album it is.
 - **Volume on iOS.** iOS ignores `audio.volume`, so the volume slider has no effect there. Mute still works.

@@ -39,3 +39,9 @@ export function timeAgo(timestamp, now = Date.now()) {
 }
 
 export const pad2 = (n) => String(n).padStart(2, "0");
+
+// 2017 -> "2010s"; anything that is not a year gives ""
+export function decadeOf(year) {
+  const y = Number(year);
+  return Number.isInteger(y) && y > 0 ? Math.floor(y / 10) * 10 + "s" : "";
+}

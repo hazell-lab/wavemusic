@@ -43,6 +43,7 @@ export function createLibrary({ storage, isSong, isArtist }) {
       return ops.isFollowing(store.get(), artistId);
     },
     validateName: (name, ignoreId) => ops.validateName(name, store.get(), ignoreId),
+    uniqueName: (base) => ops.uniqueName(base, store.get()),
     createPlaylist(name, trackIds = []) {
       const { lib, playlist } = ops.createPlaylist(store.get(), name, { trackIds });
       store.set(lib);

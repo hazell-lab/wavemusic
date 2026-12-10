@@ -12,6 +12,8 @@
     "dev": "node scripts/serve.js",
     "test": "node --test",
     "build": "node scripts/build.js",
+    "e2e": "node scripts/build.js && node --test --test-concurrency=1 tests/e2e/smoke.e2e.js",
+    "lint": "node scripts/lint.js",
     "preview": "node scripts/serve.js dist",
     "art": "node scripts/build-art.js"
   }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadCatalogue, catalogueStore, sizedArtwork, artworkFor } from "../js/data/apple.js";
+import { loadCatalogue, catalogueStore, sizedArtwork, artworkFor, previewFor, appleUrlFor, artistUrlFor } from "../js/data/apple.js";
 import { getSong } from "../js/data/catalogue.js";
 import { createStorage } from "../js/core/storage.js";
 import { memoryBackend } from "./helpers.js";
@@ -29,14 +29,20 @@ test("a successful lookup fills songs and artwork and is cached", async () => {
           trackId: 1499378607,
           previewUrl: "https://p/1.m4a",
           artworkUrl100: "https://a/100x100bb.jpg",
-          trackViewUrl: "https://t"
+          trackViewUrl: "https://t",
+          artistViewUrl: "https://artist"
         }
       ]
     })
   });
   await loadCatalogue({ storage, fetchImpl, now: 1000 });
   assert.equal(catalogueStore.get().status, "ready");
-  assert.equal(getSong(1).audio, "https://p/1.m4a");
+  assert.equal(previewFor(1), "https://p/1.m4a");
+  assert.equal(appleUrlFor(1), "https://t");
+  assert.equal(artistUrlFor(getSong(1).artist), "https://artist");
+  // the catalogue itself is never written to
+  assert.equal(getSong(1).audio, undefined);
+  assert.ok(Object.isFrozen(getSong(1)));
   assert.equal(artworkFor("after-hours", 600), "https://a/600x600bb.jpg");
   assert.ok(catalogueStore.get().missing > 0);
   assert.ok(backend.data.has("wavemusic.apple.v1"));
@@ -69,7 +75,7 @@ test("an expired cache is used when the lookup fails, and replaced when it succe
   assert.equal(catalogueStore.get().status, "ready");
   assert.equal(catalogueStore.get().savedAt, 1000);
   assert.ok(catalogueStore.get().error);
-  assert.equal(getSong(1).audio, "https://p/saved.m4a");
+  assert.equal(previewFor(1), "https://p/saved.m4a");
 
   // a later successful lookup clears the notice and refreshes the cache
   await loadCatalogue({
@@ -80,7 +86,7 @@ test("an expired cache is used when the lookup fails, and replaced when it succe
   assert.equal(catalogueStore.get().status, "ready");
   assert.equal(catalogueStore.get().savedAt, 0);
   assert.equal(catalogueStore.get().error, "");
-  assert.equal(getSong(1).audio, "https://p/new.m4a");
+  assert.equal(previewFor(1), "https://p/new.m4a");
 });
 
 test("with no saved lookup at all, a failure is still an error", async () => {
@@ -107,7 +113,7 @@ test("a fresh cache is used without asking apple", async () => {
   assert.equal(catalogueStore.get().status, "ready");
   assert.equal(catalogueStore.get().savedAt, 0);
   assert.equal(catalogueStore.get().error, "");
-  assert.equal(getSong(1).audio, "https://p/fresh.m4a");
+  assert.equal(previewFor(1), "https://p/fresh.m4a");
 });
 
 test("damaged cache data is ignored, not trusted", async () => {

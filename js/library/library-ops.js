@@ -37,6 +37,19 @@ export function validateName(name, lib, ignoreId = null) {
   return "";
 }
 
+// a free playlist name based on base: "Base", then "Base 2", "Base 3" ...
+// a long base is shortened so the number always fits within the limit
+export function uniqueName(base, lib) {
+  const clean = String(base || "").trim().slice(0, NAME_MAX) || "Playlist";
+  if (!validateName(clean, lib)) return clean;
+  for (let n = 2; n <= lib.playlists.length + 2; n += 1) {
+    const suffix = " " + n;
+    const name = clean.slice(0, NAME_MAX - suffix.length).trimEnd() + suffix;
+    if (!validateName(name, lib)) return name;
+  }
+  return clean; // not reachable: there are more numbers than playlists
+}
+
 let counter = 0;
 function makePlaylistId(now = Date.now()) {
   counter = (counter + 1) % 1000;

@@ -27,6 +27,7 @@ const ICONS = {
   arrowDown: '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
   more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  grip: '<circle cx="9" cy="6.5" r="1.3" fill="currentColor"/><circle cx="15" cy="6.5" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="17.5" r="1.3" fill="currentColor"/><circle cx="15" cy="17.5" r="1.3" fill="currentColor"/>',
   listPlus: '<path d="M4 6.5h12"/><path d="M4 12h12"/><path d="M4 17.5h7"/><path d="M18 14v7"/><path d="M14.5 17.5h7"/>',
   queueNext: '<path d="M4 6.5h16"/><path d="M4 12h9"/><path d="M4 17.5h9"/><path d="m16 10 4 4.5-4 4.5"/>',
   close: '<path d="m6 6 12 12"/><path d="m18 6-12 12"/>',

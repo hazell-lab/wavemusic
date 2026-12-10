@@ -1,15 +1,19 @@
 // copies the app into dist/ and checks that every local reference resolves.
 // there is no bundling step: the browser loads the es modules as they are.
+// it also lists every module for preloading, so the browser fetches them in
+// parallel instead of one import at a time, and fills in the offline shell's
+// file list and version.
 // usage: node scripts/build.js
 
-import { cp, mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COLLECTIONS } from "../js/data/catalogue.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = path.join(ROOT, "dist");
-const ENTRIES = ["index.html", "css", "js", "assets", "LICENSE"];
+const ENTRIES = ["index.html", "sw.js", "css", "js", "assets", "LICENSE"];
 
 async function exists(file) {
   return Boolean(await stat(file).catch(() => null));
@@ -52,6 +56,29 @@ async function main() {
     await cp(path.join(ROOT, entry), path.join(DIST, entry), { recursive: true });
   }
 
+  // preload every module, not only the entry, to avoid the import waterfall
+  const posix = (file) => path.relative(DIST, file).split(path.sep).join("/");
+  const modules = (await walk(path.join(DIST, "js"))).filter((f) => f.endsWith(".js")).map(posix).sort();
+  const indexFile = path.join(DIST, "index.html");
+  const entryPreload = '<link rel="modulepreload" href="js/main.js">';
+  const indexHtml = await readFile(indexFile, "utf8");
+  if (!indexHtml.includes(entryPreload)) throw new Error("index.html has no modulepreload for js/main.js");
+  const preloads = modules.map((m) => '<link rel="modulepreload" href="' + m + '">').join("\n  ");
+  await writeFile(indexFile, indexHtml.replace(entryPreload, preloads));
+
+  // the offline shell caches every file, under a version that changes with any of them
+  const shellFiles = (await walk(DIST)).map(posix).filter((f) => f !== "sw.js").sort();
+  const hash = createHash("sha256");
+  for (const f of shellFiles) hash.update(f).update(await readFile(path.join(DIST, f)));
+  const version = hash.digest("hex").slice(0, 12);
+  const swFile = path.join(DIST, "sw.js");
+  const sw = await readFile(swFile, "utf8");
+  if (!sw.includes('const VERSION = "dev";') || !sw.includes("const FILES = [];")) throw new Error("sw.js placeholders not found");
+  await writeFile(
+    swFile,
+    sw.replace('const VERSION = "dev";', "const VERSION = " + JSON.stringify(version) + ";").replace("const FILES = [];", "const FILES = " + JSON.stringify(["./", ...shellFiles]) + ";")
+  );
+
   const files = await walk(DIST);
   const missing = [];
   let checked = 0;
@@ -81,7 +108,10 @@ async function main() {
 
   let bytes = 0;
   for (const file of files) bytes += (await stat(file)).size;
-  console.log("Built dist/ with " + files.length + " files (" + (bytes / 1024).toFixed(0) + " KB). All " + checked + " local references resolve.");
+  console.log(
+    "Built dist/ with " + files.length + " files (" + (bytes / 1024).toFixed(0) + " KB). All " + checked + " local references resolve. " +
+      modules.length + " modules preloaded, offline shell " + version + "."
+  );
 }
 
 main();
