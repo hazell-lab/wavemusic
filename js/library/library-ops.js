@@ -86,6 +86,20 @@ export function addTracks(lib, playlistId, trackIds, now = Date.now()) {
 export const removeTrackAt = (lib, playlistId, position, now = Date.now()) =>
   updatePlaylist(lib, playlistId, (p) => ({ ...p, tracks: p.tracks.filter((_, i) => i !== position) }), now);
 
+// puts a removed entry back where it was, keeping its original "added" time.
+// used to undo a removal; a song that is already in the playlist is left alone.
+export function insertTrackAt(lib, playlistId, position, track, now = Date.now()) {
+  const playlist = findPlaylist(lib, playlistId);
+  if (!playlist || !track || playlist.tracks.some((t) => t.id === track.id)) return lib;
+  const at = Math.max(0, Math.min(position, playlist.tracks.length));
+  return updatePlaylist(
+    lib,
+    playlistId,
+    (p) => ({ ...p, tracks: [...p.tracks.slice(0, at), { id: track.id, at: track.at }, ...p.tracks.slice(at)] }),
+    now
+  );
+}
+
 export function moveTrack(lib, playlistId, from, to, now = Date.now()) {
   const playlist = findPlaylist(lib, playlistId);
   if (!playlist || from === to || from < 0 || to < 0 || from >= playlist.tracks.length || to >= playlist.tracks.length) {

@@ -10,8 +10,8 @@
 }
 
 .page-title {
-  font: 400 clamp(40px, 6vw, 64px)/1 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 400 var(--display-l)/1 var(--font-display);
+  letter-spacing: -0.03em;
 }
 
 .page-title:focus,
@@ -21,6 +21,8 @@
 
 .page-sub {
   margin-top: var(--space-3);
+  max-width: 60ch;
+  font-size: var(--text-lg);
   color: var(--paper-2);
 }
 
@@ -35,8 +37,8 @@
 }
 
 .dateline {
-  font: 500 12px/1 var(--font-mono);
-  letter-spacing: 0.1em;
+  font: 500 var(--text-label)/1 var(--font-mono);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--paper-3);
 }
@@ -69,12 +71,28 @@
 }
 
 .section-title {
-  font: 400 clamp(26px, 3vw, 34px)/1.1 var(--font-display);
-  letter-spacing: -0.01em;
+  font: 400 var(--display-m)/1.1 var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .section-head .btn {
-  min-height: 36px;
+  min-height: 40px;
+}
+
+@media (pointer: coarse) {
+  .section-head .btn {
+    min-height: var(--tap);
+  }
+
+  /* names stay set as a line of type, but each one gets a full-height target */
+  .artist-index {
+    row-gap: 0;
+  }
+
+  .artist-index a {
+    display: inline-block;
+    padding: 9px 0;
+  }
 }
 
 /* feature spread on the listen page */
@@ -87,12 +105,68 @@
   margin-top: var(--space-6);
 }
 
-.feature-art {
+/* the cover is a sleeve with the record peeking out of it. the record slides
+   further out on hover and turns while its song is playing */
+.feature-art,
+.hero-disc .hero-art {
+  position: relative;
   display: block;
+  isolation: isolate;
+  padding-right: 13%;
 }
 
 .feature-art .art {
   box-shadow: 0 40px 80px -30px color-mix(in oklab, var(--hero-tint) 45%, transparent);
+}
+
+.feature-art .art,
+.hero-disc .hero-art .art {
+  z-index: calc(var(--z-base) + 1);
+}
+
+.record {
+  position: absolute;
+  top: 3%;
+  right: 0;
+  z-index: var(--z-base);
+  width: 81%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--ink-0) 0 2.2%, transparent 2.4%),
+    radial-gradient(circle, color-mix(in oklab, var(--hero-tint, var(--signal)) 82%, var(--ink-0)) 0 17%, transparent 17.4%),
+    radial-gradient(circle, transparent 0 30%, rgba(243, 238, 230, 0.05) 30.5% 31%, transparent 31.5%),
+    conic-gradient(from 20deg, rgba(243, 238, 230, 0.13), transparent 10%, rgba(243, 238, 230, 0.04) 24%, transparent 38%, rgba(243, 238, 230, 0.12) 52%, transparent 64%, rgba(243, 238, 230, 0.04) 80%, rgba(243, 238, 230, 0.13)),
+    repeating-radial-gradient(circle, #141312 0 1.5px, #1e1c1a 1.5px 3px);
+  box-shadow:
+    inset 0 0 0 1px rgba(243, 238, 230, 0.14),
+    0 20px 40px -16px rgba(0, 0, 0, 0.9);
+  transition: transform var(--slow) var(--ease-out);
+}
+
+.feature-art:hover .record,
+.feature:focus-within .record,
+.hero-disc .hero-art:hover .record {
+  transform: translateX(9%) rotate(40deg);
+}
+
+.record.is-spinning {
+  animation: record-spin 4s linear infinite;
+}
+
+@keyframes record-spin {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record.is-spinning {
+    animation: none;
+  }
 }
 
 .feature-text {
@@ -101,9 +175,10 @@
 
 .feature-title {
   margin: var(--space-4) 0 var(--space-3);
-  font: 400 clamp(44px, 6.4vw, 92px)/0.95 var(--font-display);
-  letter-spacing: -0.03em;
+  font: 400 var(--display-xl)/0.95 var(--font-display);
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .feature-title a:hover {
@@ -111,7 +186,7 @@
 }
 
 .feature-byline {
-  font-size: 17px;
+  font-size: var(--text-lg);
   color: var(--paper-2);
   max-width: 34ch;
 }
@@ -143,8 +218,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) auto 4.2em auto auto;
   align-items: center;
-  column-gap: var(--space-3);
-  min-height: 60px;
+  column-gap: var(--space-2);
+  min-height: 64px;
   border-bottom: 1px solid var(--rule);
   border-radius: 2px;
   transition: background-color var(--fast);
@@ -156,7 +231,7 @@
 
 .track:hover,
 .track:focus-within {
-  background: rgba(243, 238, 230, 0.035);
+  background: var(--raise-1);
 }
 
 .track-main {
@@ -174,13 +249,13 @@
   width: 2.2em;
   flex: none;
   text-align: right;
-  font: 500 13px/1 var(--font-mono);
+  font: 400 13px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--paper-3);
 }
 
 .track-art {
-  width: 42px;
+  width: 44px;
   flex: none;
 }
 
@@ -198,12 +273,13 @@
 }
 
 .track-title {
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 600;
+  transition: color var(--fast);
 }
 
 .track-artist {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
 }
 
@@ -212,7 +288,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
 }
 
@@ -224,7 +300,7 @@
 }
 
 .track-note {
-  font: 500 11px/1.2 var(--font-mono);
+  font: 400 var(--text-label)/1.2 var(--font-mono);
   color: var(--paper-3);
   white-space: nowrap;
 }
@@ -238,15 +314,10 @@
 }
 
 .track-time {
-  font: 500 12px/1 var(--font-mono);
+  font: 400 13px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--paper-3);
   text-align: right;
-}
-
-.track .icon-btn {
-  width: 34px;
-  height: 34px;
 }
 
 .track .icon-btn .ico {
@@ -254,24 +325,23 @@
   height: 18px;
 }
 
+/* row actions are always there, quiet until the row is in use, so they can be
+   found without a mouse and reached on touch screens */
 .track .like-btn:not(.is-on),
 .track-more {
-  opacity: 0;
+  color: var(--paper-4);
 }
 
-.track:hover .like-btn,
-.track:focus-within .like-btn,
+.track:hover .like-btn:not(.is-on),
+.track:focus-within .like-btn:not(.is-on),
 .track:hover .track-more,
 .track:focus-within .track-more,
 .track-more[aria-expanded="true"] {
-  opacity: 1;
+  color: var(--paper-2);
 }
 
-@media (hover: none) {
-  .track .like-btn,
-  .track-more {
-    opacity: 1;
-  }
+.track .icon-btn:hover {
+  color: var(--paper);
 }
 
 /* playing state: equaliser bars replace the number, the title turns signal,
@@ -345,6 +415,14 @@
   bottom: 14px;
   width: 2px;
   background: var(--signal);
+  transform-origin: center;
+  animation: marker-in var(--medium) var(--ease-out);
+}
+
+@keyframes marker-in {
+  from {
+    transform: scaleY(0);
+  }
 }
 
 .track.is-unavailable .track-main {
@@ -355,9 +433,15 @@
 
 .tracks-chart .track-num {
   width: 1.9em;
-  font: 400 26px/1 var(--font-display);
+  font: 400 28px/1 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.02em;
   color: var(--paper-3);
   text-align: left;
+}
+
+.tracks-chart .track:nth-child(-n + 3) .track-num {
+  color: var(--paper);
 }
 
 .tracks-chart .eq {
@@ -407,13 +491,21 @@
 
 .tile-link .art {
   margin-bottom: var(--space-3);
-  transition: transform var(--medium) var(--ease), box-shadow var(--medium) var(--ease);
+  transition: transform var(--slow) var(--ease-out), box-shadow var(--slow) var(--ease-out);
+}
+
+.tile-link .art img {
+  transition: opacity var(--medium) var(--ease), transform var(--slow) var(--ease-out);
 }
 
 .tile-link:hover .art,
 .tile-link:focus-visible .art {
-  transform: translateY(-3px);
-  box-shadow: 0 18px 30px -16px rgba(0, 0, 0, 0.8);
+  transform: translateY(-4px);
+  box-shadow: 0 22px 34px -18px rgba(0, 0, 0, 0.85);
+}
+
+.tile-link:hover .art img {
+  transform: scale(1.035);
 }
 
 .tile-link:focus-visible {
@@ -429,14 +521,19 @@
   font-weight: 600;
   font-size: 15px;
   line-height: 1.3;
+  transition: color var(--fast);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
+.tile-link:hover .tile-title {
+  color: var(--signal);
+}
+
 .tile-sub {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
   overflow: hidden;
   white-space: nowrap;
@@ -467,7 +564,11 @@
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.4);
   opacity: 0;
   transform: translateY(6px);
-  transition: opacity var(--fast), transform var(--fast) var(--ease), background-color var(--fast);
+  transition: opacity var(--fast), transform var(--medium) var(--ease-out), background-color var(--fast);
+}
+
+.tile-play:active {
+  transform: scale(0.92);
 }
 
 /* the artwork is square, so its bottom edge sits one tile-width down */
@@ -533,7 +634,9 @@
 }
 
 .collection-title {
-  font: 400 22px/1.15 var(--font-display);
+  font: 400 23px/1.15 var(--font-display);
+  letter-spacing: -0.01em;
+  transition: color var(--fast);
 }
 
 .collection-link:hover .collection-title {
@@ -550,8 +653,8 @@
 }
 
 .collection-meta {
-  font: 500 11px/1.4 var(--font-mono);
-  letter-spacing: 0.06em;
+  font: 400 var(--text-label)/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
   color: var(--paper-3);
 }
 
@@ -604,7 +707,7 @@
 
 .artist-index-genre {
   margin-left: 6px;
-  font: 500 10px/1 var(--font-mono);
+  font: 500 var(--text-label)/1 var(--font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--paper-3);
@@ -628,7 +731,7 @@
   content: "";
   position: absolute;
   inset: calc(-1 * var(--space-6)) calc(-1 * var(--gutter)) 40%;
-  z-index: -1;
+  z-index: calc(var(--z-base) - 1);
   background: linear-gradient(180deg, color-mix(in oklab, var(--hero-tint, var(--ink-1)) 16%, transparent), transparent);
   pointer-events: none;
 }
@@ -639,9 +742,10 @@
 
 .hero-title {
   margin: var(--space-3) 0 var(--space-2);
-  font: 400 clamp(40px, 5.6vw, 76px)/1 var(--font-display);
-  letter-spacing: -0.025em;
+  font: 400 var(--display-l)/1 var(--font-display);
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .hero-byline {
@@ -660,20 +764,20 @@
 .hero-desc {
   max-width: 52ch;
   margin-top: var(--space-2);
-  font-size: 17px;
+  font-size: var(--text-lg);
   color: var(--paper-2);
 }
 
 .hero-meta {
   margin-top: var(--space-3);
-  font: 500 12px/1.5 var(--font-mono);
-  letter-spacing: 0.04em;
+  font: 400 13px/1.55 var(--font-mono);
+  letter-spacing: 0.02em;
   color: var(--paper-3);
 }
 
 .artist-figure figcaption {
   margin-top: var(--space-2);
-  font: 500 11px/1.4 var(--font-mono);
+  font: 400 var(--text-label)/1.4 var(--font-mono);
   color: var(--paper-3);
 }
 
@@ -684,18 +788,50 @@
 
 /* empty states */
 
+/* empty states: a blank record label, a line of what to do, and the button
+   that does it */
 .empty {
-  padding: var(--space-6) 0;
-  max-width: 52ch;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: start;
+  max-width: 640px;
+  padding: var(--space-5);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius);
+}
+
+.empty::before {
+  content: "";
+  grid-row: span 3;
+  width: 64px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--ink-0) 0 6%, transparent 6.5%),
+    radial-gradient(circle, color-mix(in oklab, var(--signal) 55%, var(--ink-2)) 0 30%, transparent 31%),
+    repeating-radial-gradient(circle, var(--ink-3) 0 1.5px, var(--ink-1) 1.5px 3px);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
 }
 
 .empty-title {
-  font: 400 26px/1.2 var(--font-display);
+  font: 400 var(--display-s)/1.2 var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 .empty-text {
-  margin: var(--space-2) 0 var(--space-5);
   color: var(--paper-2);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.empty-actions:empty {
+  display: none;
 }
 
 /* library shelf */
@@ -711,10 +847,20 @@
   gap: var(--space-4);
   padding: var(--space-4) 4px;
   border-bottom: 1px solid var(--rule);
+  transition: background-color var(--fast);
 }
 
 .shelf-link:hover {
-  background: rgba(243, 238, 230, 0.035);
+  background: var(--raise-1);
+}
+
+.shelf-link > .ico:last-child {
+  transition: transform var(--medium) var(--ease-out);
+}
+
+.shelf-link:hover > .ico:last-child {
+  transform: translateX(3px);
+  color: var(--signal);
 }
 
 .shelf-link .ico {
@@ -722,12 +868,12 @@
 }
 
 .shelf-title {
-  font: 400 22px/1.2 var(--font-display);
+  font: 400 23px/1.2 var(--font-display);
 }
 
 .shelf-meta {
   margin-left: auto;
-  font: 500 12px/1 var(--font-mono);
+  font: 400 13px/1 var(--font-mono);
   color: var(--paper-3);
 }
 
@@ -812,11 +958,13 @@
 }
 
 .segment span {
-  display: inline-block;
-  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
   border: 1px solid var(--rule-strong);
   border-radius: 4px;
-  font: 500 12px/1 var(--font-mono);
+  font: 500 var(--text-label)/1 var(--font-mono);
   letter-spacing: 0.06em;
   color: var(--paper-2);
   transition: background-color var(--fast), color var(--fast), border-color var(--fast);
@@ -838,9 +986,15 @@
   outline-offset: 2px;
 }
 
+@media (pointer: coarse) {
+  .segment span {
+    min-height: var(--tap);
+  }
+}
+
 .browse-summary {
   min-height: 1.5em;
-  font: 500 12px/1.5 var(--font-mono);
+  font: 400 13px/1.5 var(--font-mono);
   letter-spacing: 0.04em;
   color: var(--paper-3);
 }
@@ -871,12 +1025,17 @@
 }
 
 .genre-name {
-  font: 400 24px/1.1 var(--font-display);
+  font: 400 var(--display-s)/1.1 var(--font-display);
+  transition: transform var(--medium) var(--ease-out);
+}
+
+.genre:hover .genre-name {
+  transform: translateX(4px);
 }
 
 .genre-count {
   padding-right: var(--space-3);
-  font: 500 11px/1 var(--font-mono);
+  font: 400 var(--text-label)/1 var(--font-mono);
   color: var(--paper-3);
 }
 
@@ -979,6 +1138,7 @@
   .tracks-album .track:not(:has(.track-note)),
   .tracks-chart .track {
     grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 0;
   }
 
   .track-album,
@@ -986,12 +1146,8 @@
     display: none;
   }
 
-  .track .like-btn:not(.is-on) {
-    display: none;
-  }
-
-  .track:has(.like-btn.is-on) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+  .track-main {
+    gap: 10px;
   }
 
   .track-num {
@@ -1025,7 +1181,17 @@
   }
 
   .collection-title {
-    font-size: 19px;
+    font-size: 20px;
+  }
+
+  .empty {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+
+  .empty::before {
+    grid-row: auto;
+    width: 48px;
   }
 
   .artist-index {
@@ -1062,6 +1228,6 @@
   }
 
   .shelf-title {
-    font-size: 19px;
+    font-size: 20px;
   }
 }

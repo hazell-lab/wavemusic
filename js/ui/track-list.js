@@ -64,6 +64,10 @@ function trackRow({ listId, songId, pos, variant, note, ctx }) {
 // update the current and playing markers without re-rendering lists
 export function syncTrackStates(root, { currentId, status }) {
   const active = status === "playing" || status === "loading";
+  root.querySelectorAll(".record[data-songs]").forEach((disc) => {
+    const spin = status === "playing" && disc.dataset.songs.split(",").map(Number).includes(currentId);
+    disc.classList.toggle("is-spinning", spin);
+  });
   root.querySelectorAll(".track[data-track-id]").forEach((row) => {
     const isCurrent = Number(row.dataset.trackId) === currentId;
     row.classList.toggle("is-current", isCurrent);
@@ -91,10 +95,21 @@ export function syncUnavailable(root, isUnavailable) {
   });
 }
 
+// a heart that has just been switched on gets one short pulse
+export function popLike(btn) {
+  btn.classList.remove("is-popping");
+  void btn.offsetWidth; // restart the animation if it is already running
+  btn.classList.add("is-popping");
+  btn.addEventListener("animationend", () => btn.classList.remove("is-popping"), { once: true });
+}
+
 export function syncLikeButtons(root, isLiked) {
-  root.querySelectorAll('[data-action="like"][data-id]').forEach((btn) => {
+  // the deck's own heart is kept by the player ui, which knows when its song changed
+  root.querySelectorAll('[data-action="like"][data-id]:not(#deck-like)').forEach((btn) => {
     const on = isLiked(Number(btn.dataset.id));
+    const was = btn.classList.contains("is-on");
     btn.classList.toggle("is-on", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (on && !was) popLike(btn);
   });
 }

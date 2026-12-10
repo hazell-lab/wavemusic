@@ -89,3 +89,55 @@ test("with no saved lookup at all, a failure is still an error", async () => {
   assert.equal(catalogueStore.get().status, "error");
   assert.equal(catalogueStore.get().savedAt, 0);
 });
+
+test("a fresh cache is used without asking apple", async () => {
+  const storage = createStorage(memoryBackend());
+  storage.write("apple.v1", { time: 1000, results: [{ trackId: 1499378607, previewUrl: "https://p/fresh.m4a" }] });
+  catalogueStore.set({ status: "idle", savedAt: 0 });
+  let fetched = false;
+  await loadCatalogue({
+    storage,
+    fetchImpl: async () => {
+      fetched = true;
+      return { ok: false, status: 500 };
+    },
+    now: 1000 + 3600000
+  });
+  assert.equal(fetched, false);
+  assert.equal(catalogueStore.get().status, "ready");
+  assert.equal(catalogueStore.get().savedAt, 0);
+  assert.equal(catalogueStore.get().error, "");
+  assert.equal(getSong(1).audio, "https://p/fresh.m4a");
+});
+
+test("damaged cache data is ignored, not trusted", async () => {
+  const day = 24 * 3600000;
+  const broken = [
+    "{not json",
+    JSON.stringify("a string"),
+    JSON.stringify({ time: 1000, results: "nope" }),
+    JSON.stringify({ time: 1000, results: [null, 7, { previewUrl: "https://p/no-id.m4a" }] }),
+    JSON.stringify({ time: "yesterday", results: [{ trackId: 1499378607, previewUrl: "https://p/bad.m4a" }] }),
+    JSON.stringify({ time: -5, results: [{ trackId: 1499378607, previewUrl: "https://p/bad.m4a" }] })
+  ];
+  for (const raw of broken) {
+    const backend = memoryBackend();
+    backend.setItem("wavemusic.apple.v1", raw);
+    const storage = createStorage(backend);
+
+    // apple is down: with nothing usable saved, this is a plain error
+    catalogueStore.set({ status: "idle", savedAt: 0 });
+    await loadCatalogue({ storage, fetchImpl: async () => ({ ok: false, status: 503 }), now: 1000 + 2 * day });
+    assert.equal(catalogueStore.get().status, "error", raw);
+    assert.equal(catalogueStore.get().savedAt, 0, raw);
+
+    // apple is back: the lookup works and overwrites the damaged entry
+    await loadCatalogue({
+      storage,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ results: [{ trackId: 1499378607, previewUrl: "https://p/ok.m4a" }] }) }),
+      now: 1000 + 2 * day
+    });
+    assert.equal(catalogueStore.get().status, "ready", raw);
+    assert.equal(storage.read("apple.v1", null).results[0].previewUrl, "https://p/ok.m4a", raw);
+  }
+});

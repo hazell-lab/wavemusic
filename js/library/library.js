@@ -55,7 +55,14 @@ export function createLibrary({ storage, isSong, isArtist }) {
       store.set(lib);
       return added;
     },
-    removeTrackAt: (id, position) => update((lib) => ops.removeTrackAt(lib, id, position)),
+    // returns the removed entry so the removal can be undone
+    removeTrackAt(id, position) {
+      const playlist = ops.findPlaylist(store.get(), id);
+      const removed = playlist ? playlist.tracks[position] || null : null;
+      update((lib) => ops.removeTrackAt(lib, id, position));
+      return removed;
+    },
+    insertTrackAt: (id, position, track) => update((lib) => ops.insertTrackAt(lib, id, position, track)),
     moveTrack: (id, from, to) => update((lib) => ops.moveTrack(lib, id, from, to)),
     recordPlay: (songId) => update((lib) => ops.recordPlay(lib, songId)),
     clearHistory: () => update(ops.clearHistory)

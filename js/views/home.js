@@ -4,7 +4,7 @@ import { html } from "../core/dom.js";
 import { CHART, ALBUMS, SINGLES, COLLECTIONS, ARTISTS, getSong, getArtist, albumTitle, paletteFor } from "../data/catalogue.js";
 import { coverArt, collectionArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { sectionHead, playButton, albumTile, singleTile, collectionTile, artistIndex, ico } from "./parts.js";
+import { sectionHead, playButton, albumTile, singleTile, collectionTile, artistIndex, ico, record } from "./parts.js";
 
 function dateline(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -15,7 +15,7 @@ function feature() {
   const artist = getArtist(song.artist);
   const href = song.album ? "#album/" + song.album : "#album/" + song.cover;
   return html`<section class="feature" style="--hero-tint:${paletteFor(song.cover)[0]}" aria-labelledby="feature-title">
-    <a class="feature-art" href="${href}" tabindex="-1" aria-hidden="true">${coverArt(song.cover, { size: 600, eager: true })}</a>
+    <a class="feature-art" href="${href}" tabindex="-1" aria-hidden="true">${coverArt(song.cover, { size: 600, eager: true })}${record([song.id])}</a>
     <div class="feature-text">
       <p class="kicker"><span class="kicker-rule"></span>No. 01 on the WaveMusic chart</p>
       <h2 class="feature-title" id="feature-title"><a href="${href}">${song.title}</a></h2>

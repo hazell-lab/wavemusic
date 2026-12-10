@@ -59,6 +59,7 @@ export function renderAlbum(ctx, id) {
         byline: html`<a href="#artist/${artist.id}">${artist.name}</a>`,
         meta: plural(songs.length, "song") + " · " + fullLength(songs) + " · 30-second previews",
         tint: C.paletteFor(id)[0],
+        disc: ids,
         actions: html`${playButton(ids, item.title)}
           ${ids.length > 1 ? playButton(ids, item.title, { label: "Shuffle", shuffle: true, primary: false }) : ""}
           ${addAllButton(ids)}${shareButton}`

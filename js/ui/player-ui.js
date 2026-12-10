@@ -8,6 +8,7 @@ import { getSong, artistName, albumTitle, getArtist, paletteFor } from "../data/
 import { artworkFor } from "../data/apple.js";
 import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
+import { popLike } from "./track-list.js";
 import { upNext } from "../player/queue.js";
 
 const SHEET_QUERY = "(max-width: 1099px)";
@@ -112,9 +113,12 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     img.src = src;
   }
 
+  let likeShownFor = 0;
   function syncLike() {
     const id = Number(el.like.dataset.id);
     const on = !!id && library.isLiked(id);
+    if (on && id === likeShownFor && !el.like.classList.contains("is-on")) popLike(el.like);
+    likeShownFor = id;
     el.like.classList.toggle("is-on", on);
     el.like.setAttribute("aria-pressed", on ? "true" : "false");
     const song = getSong(id);

@@ -58,9 +58,13 @@ function applyResults(results) {
 // the saved lookup, fresh or not: { time, results, fresh } or null
 function readCache(storage, now) {
   const saved = storage.read(CACHE_KEY, null);
-  if (!saved || !Array.isArray(saved.results) || !saved.results.length) return null;
-  const ageHours = (now - saved.time) / 3600000;
-  return { time: Number(saved.time) || 0, results: saved.results, fresh: ageHours >= 0 && ageHours < CACHE_HOURS };
+  if (!saved || typeof saved !== "object" || !Array.isArray(saved.results)) return null;
+  // a damaged entry is ignored rather than trusted: it needs a real save time and real tracks
+  const time = Number(saved.time);
+  const results = saved.results.filter((r) => r && typeof r === "object" && r.trackId);
+  if (!Number.isFinite(time) || time <= 0 || !results.length) return null;
+  const ageHours = (now - time) / 3600000;
+  return { time, results, fresh: ageHours >= 0 && ageHours < CACHE_HOURS };
 }
 
 function writeCache(storage, results, now) {

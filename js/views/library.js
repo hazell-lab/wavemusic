@@ -38,13 +38,17 @@ export function renderLibrary(ctx) {
         ${sectionHead("Your playlists", {
           id: "lib-playlists",
           kicker: plural(lib.playlists.length, "playlist"),
-          action: html`<button class="btn btn-primary" type="button" data-action="new-playlist">${ico("plus")}<span>New playlist</span></button>`
+          // with no playlists the empty state carries the button instead
+          action: lib.playlists.length
+            ? html`<button class="btn btn-primary" type="button" data-action="new-playlist">${ico("plus")}<span>New playlist</span></button>`
+            : ""
         })}
         ${lib.playlists.length
           ? html`<ul class="collections">${lib.playlists.map(playlistRow)}</ul>`
           : emptyState({
               title: "No playlists yet.",
-              text: "Create one here, or choose Add to playlist from any track's menu."
+              text: "Start one now, or choose Add to playlist from any track's menu.",
+              action: html`<button class="btn btn-primary" type="button" data-action="new-playlist">${ico("plus")}<span>Create a playlist</span></button>`
             })}
       </section>
 
@@ -60,7 +64,11 @@ export function renderLibrary(ctx) {
         ${sectionHead("Artists you follow", { id: "lib-artists", kicker: plural(followed.length, "artist") })}
         ${followed.length
           ? artistIndex(followed, "Artists you follow")
-          : emptyState({ title: "You are not following anyone yet.", text: "Open an artist and press Follow to keep them here." })}
+          : emptyState({
+              title: "You are not following anyone yet.",
+              text: "Open an artist and press Follow to keep them here.",
+              action: html`<a class="btn" href="#search">${ico("user")}<span>Browse artists</span></a>`
+            })}
       </section>`
   };
 }

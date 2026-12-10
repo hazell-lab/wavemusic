@@ -41,6 +41,35 @@ test("playlist track operations", () => {
   assert.equal(lib.playlists.length, 0);
 });
 
+test("a removed track can be put back in place with its added time", () => {
+  let { lib } = ops.createPlaylist(ops.emptyLibrary(), "Mix", { id: "p" });
+  lib = ops.addTracks(lib, "p", [1, 2, 3], 100).lib;
+  const removed = ops.findPlaylist(lib, "p").tracks[1];
+  lib = ops.removeTrackAt(lib, "p", 1);
+  lib = ops.insertTrackAt(lib, "p", 1, removed);
+  assert.deepEqual(ops.findPlaylist(lib, "p").tracks, [
+    { id: 1, at: 100 },
+    { id: 2, at: 100 },
+    { id: 3, at: 100 }
+  ]);
+  // already present, unknown playlist, or no track: nothing changes
+  assert.equal(ops.insertTrackAt(lib, "p", 0, { id: 2, at: 1 }), lib);
+  assert.equal(ops.insertTrackAt(lib, "nope", 0, { id: 9, at: 1 }), lib);
+  assert.equal(ops.insertTrackAt(lib, "p", 0, null), lib);
+  // a position past the end appends
+  lib = ops.insertTrackAt(lib, "p", 99, { id: 4, at: 5 });
+  assert.deepEqual(ops.findPlaylist(lib, "p").tracks.map((t) => t.id), [1, 2, 3, 4]);
+});
+
+test("the library wrapper returns the removed entry for undo", () => {
+  const library = createLibrary({ storage: createStorage(memoryBackend()), isSong, isArtist });
+  const p = library.createPlaylist("Undo", [5, 6]);
+  const removed = library.removeTrackAt(p.id, 0);
+  assert.equal(removed.id, 5);
+  library.insertTrackAt(p.id, 0, removed);
+  assert.deepEqual(library.playlist(p.id).tracks.map((t) => t.id), [5, 6]);
+});
+
 test("history collapses immediate repeats and is capped", () => {
   let lib = ops.emptyLibrary();
   lib = ops.recordPlay(lib, 1, 1);

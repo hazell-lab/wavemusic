@@ -129,6 +129,8 @@ const router = createRouter({
     document.title = out.title + " · WaveMusic";
     hydrateArtwork(view);
     markCachedImages(view);
+    const now = player.store.get();
+    syncTrackStates(view, { currentId: now.current, status: now.status });
     updateNav(route.name);
     if (route.unknown) toast("That page does not exist, so here is Listen.");
 
@@ -264,8 +266,22 @@ function trackMenuItems(songId, { listId = null, pos = -1 } = {}) {
         label: "Remove from this playlist",
         icon: "trash",
         run: () => {
-          library.removeTrackAt(list.playlistId, pos);
-          toast("Removed " + songName(songId) + ".");
+          const playlistId = list.playlistId;
+          const removed = library.removeTrackAt(playlistId, pos);
+          toast("Removed " + songName(songId) + ".", {
+            action: removed && {
+              label: "Undo",
+              run: () => {
+                library.insertTrackAt(playlistId, pos, removed);
+                announce("Put " + songName(songId) + " back.");
+                // the undo button has gone, so focus the restored row instead
+                requestAnimationFrame(() => {
+                  const row = view.querySelector('.track[data-pos="' + pos + '"] .track-main');
+                  if (row) row.focus();
+                });
+              }
+            }
+          });
         }
       }
     );

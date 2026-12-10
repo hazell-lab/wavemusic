@@ -32,10 +32,11 @@
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  font: 500 11px/1 var(--font-mono);
-  letter-spacing: 0.14em;
+  font: 500 var(--text-label)/1 var(--font-mono);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--paper-3);
+  transition: color var(--medium);
 }
 
 /* a square status lamp; the word next to it carries the meaning */
@@ -44,6 +45,7 @@
   height: 7px;
   border-radius: 1px;
   background: var(--ink-4);
+  transition: background-color var(--medium), box-shadow var(--medium);
 }
 
 .deck[data-status="playing"] .led {
@@ -118,15 +120,16 @@
 
 .deck-title {
   grid-area: title;
-  font: 400 26px/1.15 var(--font-display);
-  letter-spacing: -0.01em;
+  font: 400 28px/1.12 var(--font-display);
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .deck-sub {
   grid-area: sub;
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--paper-2);
 }
 
@@ -155,7 +158,7 @@
   padding: 10px 12px;
   border: 1px solid rgba(255, 138, 122, 0.45);
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper);
 }
 
@@ -179,8 +182,8 @@
 }
 
 .seek-note {
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.14em;
+  font: 500 var(--text-label)/1 var(--font-mono);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--paper-3);
 }
@@ -207,11 +210,11 @@
 
 .ctl:hover {
   color: var(--paper);
-  background: var(--ink-2);
+  background: var(--raise-2);
 }
 
 .ctl:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
 .ctl .ico {
@@ -248,6 +251,7 @@
   height: 64px;
   background: var(--signal);
   color: var(--signal-ink);
+  box-shadow: 0 10px 24px -10px rgba(255, 171, 64, 0.55);
 }
 
 .ctl-play:hover {
@@ -327,7 +331,7 @@
 }
 
 .up-next-count {
-  font: 500 11px/1 var(--font-mono);
+  font: 400 var(--text-label)/1 var(--font-mono);
   color: var(--paper-3);
 }
 
@@ -337,7 +341,7 @@
 
 .up-next-source {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
 }
 
@@ -359,7 +363,7 @@
 
 .queue-item:hover,
 .queue-item:focus-within {
-  background: rgba(243, 238, 230, 0.04);
+  background: var(--raise-1);
 }
 
 .queue-main {
@@ -374,7 +378,7 @@
 }
 
 .queue-art {
-  width: 38px;
+  width: 40px;
   flex: none;
 }
 
@@ -391,12 +395,12 @@
 }
 
 .queue-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .queue-artist {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
 }
 
@@ -411,8 +415,15 @@
 }
 
 .queue-tools .icon-btn {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
+}
+
+@media (pointer: coarse) {
+  .queue-tools .icon-btn {
+    width: 40px;
+    height: var(--tap);
+  }
 }
 
 .queue-tools .ico {
@@ -433,8 +444,53 @@
 
 .queue-empty {
   margin-top: var(--space-3);
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
+}
+
+/* wide screens: the art, title and controls stay put and only the queue
+   scrolls, so Up next is always on screen */
+@media (min-width: 1100px) {
+  .deck-body {
+    overflow: hidden;
+  }
+
+  .deck-now {
+    flex: none;
+  }
+
+  .deck-art {
+    width: min(100%, 34dvh);
+  }
+
+  .up-next {
+    min-height: 120px;
+    padding-top: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-4) transparent;
+  }
+
+  .up-next-head {
+    position: sticky;
+    top: 0;
+    z-index: calc(var(--z-base) + 1);
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-2);
+    background: var(--ink-1);
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 780px) {
+  .deck-art {
+    width: min(100%, 26dvh);
+    margin-bottom: var(--space-4);
+  }
+
+  .transport {
+    margin: var(--space-3) 0 var(--space-4);
+  }
 }
 
 /* the compact player */
@@ -490,11 +546,11 @@
 }
 
 .mini-title {
-  font: 400 17px/1.25 var(--font-display);
+  font: 400 18px/1.25 var(--font-display);
 }
 
 .mini-artist {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--paper-3);
 }
 
@@ -519,7 +575,7 @@
   .deck {
     position: fixed;
     inset: 0;
-    z-index: var(--z-sheet);
+    z-index: var(--z-overlay);
     height: 100dvh;
     border-left: 0;
     visibility: hidden;
@@ -623,7 +679,7 @@
   }
 
   .deck-title {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   .transport {

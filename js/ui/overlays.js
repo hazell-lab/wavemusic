@@ -5,18 +5,58 @@ import { icon } from "./icons.js";
 
 // toast
 
+// a toast may carry one action, such as Undo: { label, run }. with an action it
+// stays longer, and waits while the pointer or keyboard focus is on it.
 let toastTimer = null;
-export function toast(message) {
+let toastHeld = false;
+let toastWired = false;
+
+function hideToastLater(el, wait) {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (toastHeld) return hideToastLater(el, 1200);
+    el.classList.remove("is-visible");
+  }, wait);
+}
+
+function wireToast(el) {
+  if (toastWired) return;
+  toastWired = true;
+  const hold = () => (toastHeld = true);
+  const release = () => (toastHeld = false);
+  el.addEventListener("pointerenter", hold);
+  el.addEventListener("pointerleave", release);
+  el.addEventListener("focusin", hold);
+  el.addEventListener("focusout", release);
+}
+
+export function toast(message, { action = null } = {}) {
   const el = document.getElementById("toast");
   if (!el) return;
+  wireToast(el);
   el.textContent = "";
-  // a fresh text node makes screen readers announce repeated messages
+  toastHeld = false;
+  // fresh nodes make screen readers announce repeated messages
   requestAnimationFrame(() => {
-    el.textContent = message;
+    const text = document.createElement("span");
+    text.className = "toast-text";
+    text.textContent = message;
+    el.append(text);
+    if (action) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-action";
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        el.classList.remove("is-visible");
+        toastHeld = false;
+        action.run();
+      }, { once: true });
+      el.append(btn);
+    }
     el.classList.add("is-visible");
   });
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("is-visible"), 3200);
+  hideToastLater(el, action ? 6500 : 3200);
 }
 
 // polite announcements that are not shown on screen

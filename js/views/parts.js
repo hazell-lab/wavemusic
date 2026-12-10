@@ -104,14 +104,18 @@ export function emptyState({ title, text, action = "" }) {
   return html`<div class="empty">
     <p class="empty-title">${title}</p>
     <p class="empty-text">${text}</p>
-    ${action}
+    <div class="empty-actions">${action}</div>
   </div>`;
 }
 
+// a record that sits half out of a cover. it turns while one of its songs plays.
+export const record = (songIds) =>
+  html`<span class="record" data-songs="${songIds.join(",")}" aria-hidden="true"></span>`;
+
 // the big header on detail pages
-export function hero({ art, kicker, title, byline = "", meta = "", description = "", actions = "", tint = "", round = false }) {
-  return html`<header class="hero${round ? " hero-round" : ""}"${tint ? html` style="--hero-tint:${tint}"` : ""}>
-    <div class="hero-art">${art}</div>
+export function hero({ art, kicker, title, byline = "", meta = "", description = "", actions = "", tint = "", round = false, disc = null }) {
+  return html`<header class="hero${round ? " hero-round" : ""}${disc ? " hero-disc" : ""}"${tint ? html` style="--hero-tint:${tint}"` : ""}>
+    <div class="hero-art">${art}${disc ? record(disc) : ""}</div>
     <div class="hero-text">
       <p class="kicker">${kicker}</p>
       <h1 class="hero-title" tabindex="-1" data-focus-target>${title}</h1>

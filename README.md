@@ -2,7 +2,7 @@
 
 WaveMusic is a music listening web app built with plain HTML, CSS and JavaScript modules. It has no framework and no runtime dependencies. It plays the official 30-second previews of 63 real songs, with album artwork from Apple Music through the public iTunes Search API.
 
-The design is led by artwork and set out like a magazine: large serif titles, a mono type for labels and a warm amber signal colour on near-black. The player is the centre of the app. On desktop it is a permanent "deck" column beside the content. On tablet and phone it is a mini bar that opens into a full-screen sheet.
+The design is led by artwork and set out like a magazine: large serif titles (Newsreader), a typewriter mono for labels (IBM Plex Mono) and a warm amber signal colour on near-black. Featured covers are drawn as record sleeves with the record peeking out, and the record turns while one of its songs plays. The player is the centre of the app. On desktop it is a permanent "deck" column beside the content. On tablet and phone it is a mini bar that opens into a full-screen sheet.
 
 [Live demo](https://hazell-lab.github.io/wavemusic/) (serves whatever is on the `main` branch) · [Source](https://github.com/hazell-lab/wavemusic)
 
@@ -71,7 +71,7 @@ The design is led by artwork and set out like a magazine: large serif titles, a 
 |---|---|
 | Language | HTML, CSS and JavaScript (ES2022 modules) |
 | Framework | None |
-| Runtime dependencies | None. No CDN, no web fonts, no npm packages. |
+| Runtime dependencies | None. No CDN and no npm packages. The two typefaces are self-hosted WOFF2 files (about 127 KB in all). |
 | Dev dependencies | None. The scripts use Node's built-in modules only. |
 | Tests | Node's built-in test runner (`node --test`) |
 | Tooling | Node 20 or newer for the scripts and tests. The app itself is static files. |
@@ -88,7 +88,7 @@ wavemusic/
 ├── .gitattributes          keeps lf line endings on every machine
 ├── index.html              app shell: masthead, view, player deck, mini player, tab bar, dialogs
 ├── css/
-│   ├── base.css            design tokens, reset, buttons, ranges, artwork blocks, reduced motion
+│   ├── base.css            font faces, design tokens (colour, type scale, spacing, motion, touch size), reset, buttons, ranges, artwork, reduced motion
 │   ├── layout.css          page grid, masthead, menus, dialog, toast, breakpoints
 │   ├── player.css          deck, transport, queue, mini player, mobile sheet
 │   └── views.css           page heads, feature, track lists, tiles, browse, library
@@ -109,6 +109,7 @@ wavemusic/
 │   ├── ui/                 player ui, track lists, menus and dialogs, icons, artwork, keyboard
 │   └── views/              one module per page
 ├── assets/
+│   ├── fonts/              Newsreader and IBM Plex Mono (latin subset) with their licences
 │   ├── images/             idle cover and app icon
 │   └── playlists/<id>/     generated covers for collections and mixes
 ├── scripts/
@@ -167,16 +168,16 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-52 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+56 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
 | `queue.test.js` | shuffle keeps the current track first and can be undone; repeat modes; next and previous at the edges; insert, move and remove |
 | `audio-engine.test.js` | status changes; a slow `play()` from an old track can't start a newer one; blocked autoplay; media errors; listener cleanup |
 | `player.test.js` | play, pause and toggle; auto-skip of failed tracks with a stop after one pass; repeat one and all; restart versus previous; session save and paused restore; Media Session calls |
-| `library.test.js` | likes, follows, playlist name rules, duplicates, reordering, history limits, cleaning bad stored data, migrating old likes |
+| `library.test.js` | likes, follows, playlist name rules, duplicates, reordering, undoing a removal, history limits, cleaning bad stored data, migrating old likes |
 | `search.test.js` | accent and case folding, ranking, filters, empty queries, and checks that every song points at a real album, artist and genre |
-| `apple.test.js` | artwork sizing, applying API results and caching them, a failed request turning into an error state, and falling back to an expired cache when Apple cannot be reached |
+| `apple.test.js` | artwork sizing, applying API results and caching them, a failed request turning into an error state, falling back to an expired cache when Apple cannot be reached, skipping the request while the cache is fresh, and ignoring damaged cache data |
 
 DOM rendering and CSS were checked by hand in the browser at desktop, tablet and phone sizes.
 
@@ -261,7 +262,7 @@ Shortcuts are ignored while you type in a field. They also leave keys alone that
 - Song previews, album artwork and Apple Music links come from Apple through the public iTunes Search API, and are streamed from Apple's servers. No audio or album artwork is stored in this repository.
 - Songs, album titles and artist names belong to their artists and labels. This is a non-commercial portfolio project. Each artist page links to the artist on Apple Music.
 - The WaveMusic mark, icons, colour palettes and the collection and mix covers are original. They are generated by `scripts/build-art.js` or drawn by hand as SVG in `js/ui/icons.js`.
-- Fonts come from the system font stack (serif, sans and mono). No web fonts are downloaded.
+- Newsreader (Production Type) and IBM Plex Mono (IBM) are used under the SIL Open Font License 1.1. Their licence files are in [`assets/fonts/`](assets/fonts/). Body text uses the system sans-serif.
 
 **Licence:** the code is under the MIT licence (see [LICENSE](LICENSE)). The music previews and artwork are not covered by it; they belong to their rights holders.
 
