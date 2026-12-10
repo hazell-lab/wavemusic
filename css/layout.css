@@ -19,7 +19,7 @@
 .masthead {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: var(--z-masthead);
   display: flex;
   align-items: center;
   gap: var(--space-6);
@@ -222,7 +222,7 @@
 
 .menu {
   position: fixed;
-  z-index: 60;
+  z-index: var(--z-menu);
   min-width: 220px;
   max-width: calc(100vw - 16px);
   padding: 6px;
@@ -415,7 +415,7 @@
   position: fixed;
   left: 50%;
   bottom: calc(24px + var(--mini-h) + var(--tabbar-h));
-  z-index: 70;
+  z-index: var(--z-toast);
   max-width: min(480px, calc(100vw - 32px));
   padding: 12px 18px;
   border-radius: var(--radius);
@@ -469,7 +469,7 @@
     left: 0;
     right: 0;
     bottom: var(--tabbar-h);
-    z-index: 30;
+    z-index: var(--z-mini);
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -522,7 +522,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 31;
+    z-index: var(--z-tabbar);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     height: var(--tabbar-h);

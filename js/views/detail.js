@@ -1,13 +1,11 @@
 // album, single, artist and curated collection pages
 
 import { html } from "../core/dom.js";
-import { plural, formatTotal, parseLength } from "../core/format.js";
+import { plural } from "../core/format.js";
 import * as C from "../data/catalogue.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico } from "./parts.js";
-
-const totalLength = (songs) => formatTotal(songs.reduce((sum, s) => sum + parseLength(s.length), 0));
+import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength } from "./parts.js";
 
 function genreLink(genreName) {
   const g = C.genreByName(genreName);
@@ -59,7 +57,7 @@ export function renderAlbum(ctx, id) {
         kicker: html`${album ? "Album" : "Single"} · ${String(item.year)} · ${genreLink(genre)}`,
         title: item.title,
         byline: html`<a href="#artist/${artist.id}">${artist.name}</a>`,
-        meta: plural(songs.length, "song") + " · " + totalLength(songs) + " full length · 30-second previews",
+        meta: plural(songs.length, "song") + " · " + fullLength(songs) + " · 30-second previews",
         tint: C.paletteFor(id)[0],
         actions: html`${playButton(ids, item.title)}
           ${ids.length > 1 ? playButton(ids, item.title, { label: "Shuffle", shuffle: true, primary: false }) : ""}
@@ -121,7 +119,7 @@ export function renderCollection(ctx, id) {
         kicker: collection.kind === "mix" ? "Mix" : "Collection",
         title: collection.title,
         description: collection.description,
-        meta: "Curated by WaveMusic · " + plural(songs.length, "song") + " · " + totalLength(songs),
+        meta: "Curated by WaveMusic · " + plural(songs.length, "song") + " · " + fullLength(songs) + " · 30-second previews",
         tint: C.paletteFor(id)[0],
         actions: html`${playButton(ids, collection.title)}
           ${playButton(ids, collection.title, { label: "Shuffle", shuffle: true, primary: false })}

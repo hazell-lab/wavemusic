@@ -53,7 +53,7 @@ function trackRow({ listId, songId, pos, variant, note, ctx }) {
     </button>
     ${variant === "album" ? "" : html`<a class="track-album" href="${albumHref}">${song.album ? albumTitle(song) : "Single"}</a>`}
     ${extra ? html`<span class="track-note">${extra}</span>` : ""}
-    <span class="track-time" title="Full song length">${song.length}</span>
+    <span class="track-time" title="Full song length; WaveMusic plays a 30-second preview"><span class="sr-only">Full length </span>${song.length}</span>
     <button class="icon-btn like-btn${liked ? " is-on" : ""}" type="button" data-action="like" data-id="${song.id}"
       aria-pressed="${liked ? "true" : "false"}" aria-label="Like ${song.title}">${raw(icon("heart"))}</button>
     <button class="icon-btn track-more" type="button" data-action="track-menu" data-list="${listId}" data-pos="${pos}"

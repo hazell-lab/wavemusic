@@ -10,7 +10,8 @@ const CACHE_HOURS = 24;
 const TIMEOUT_MS = 12000;
 
 // status: idle | loading | ready | error
-export const catalogueStore = createStore({ status: "idle", error: "", missing: 0 });
+// savedAt is set when the app runs on an expired cache because apple could not be reached
+export const catalogueStore = createStore({ status: "idle", error: "", missing: 0, savedAt: 0 });
 
 // cover key -> apple artwork template (contains "100x100bb")
 const ARTWORK = new Map();
@@ -54,11 +55,12 @@ function applyResults(results) {
   return missing;
 }
 
+// the saved lookup, fresh or not: { time, results, fresh } or null
 function readCache(storage, now) {
   const saved = storage.read(CACHE_KEY, null);
-  if (!saved || !Array.isArray(saved.results)) return null;
+  if (!saved || !Array.isArray(saved.results) || !saved.results.length) return null;
   const ageHours = (now - saved.time) / 3600000;
-  return ageHours >= 0 && ageHours < CACHE_HOURS ? saved.results : null;
+  return { time: Number(saved.time) || 0, results: saved.results, fresh: ageHours >= 0 && ageHours < CACHE_HOURS };
 }
 
 function writeCache(storage, results, now) {
@@ -78,15 +80,24 @@ export async function loadCatalogue({ storage, fetchImpl = globalThis.fetch, now
   const current = catalogueStore.get().status;
   if (current === "loading") return;
 
-  const cached = useCache && storage ? readCache(storage, now) : null;
-  if (cached) {
-    const missing = applyResults(cached);
-    catalogueStore.set({ status: "ready", error: "", missing });
+  const cached = storage ? readCache(storage, now) : null;
+  if (useCache && cached && cached.fresh) {
+    const missing = applyResults(cached.results);
+    catalogueStore.set({ status: "ready", error: "", missing, savedAt: 0 });
     return;
   }
 
+  // an expired cache still has working preview links, so use it when apple is unreachable
+  const useSaved = (message) => {
+    if (!cached) return false;
+    const missing = applyResults(cached.results);
+    catalogueStore.set({ status: "ready", error: message, missing, savedAt: cached.time });
+    return true;
+  };
+
   if (typeof fetchImpl !== "function") {
-    catalogueStore.set({ status: "error", error: "This browser cannot load previews." });
+    const message = "This browser cannot load previews.";
+    if (!useSaved(message)) catalogueStore.set({ status: "error", error: message });
     return;
   }
 
@@ -103,7 +114,7 @@ export async function loadCatalogue({ storage, fetchImpl = globalThis.fetch, now
     if (!results.length) throw new Error("Apple Music returned no tracks");
     const missing = applyResults(results);
     if (storage) writeCache(storage, results, now);
-    catalogueStore.set({ status: "ready", error: "", missing });
+    catalogueStore.set({ status: "ready", error: "", missing, savedAt: 0 });
   } catch (err) {
     const offline = typeof navigator !== "undefined" && navigator.onLine === false;
     const message = offline
@@ -111,7 +122,7 @@ export async function loadCatalogue({ storage, fetchImpl = globalThis.fetch, now
       : err && err.name === "AbortError"
         ? "Apple Music took too long to respond."
         : "Could not reach Apple Music for previews and artwork.";
-    catalogueStore.set({ status: "error", error: message });
+    if (!useSaved(message)) catalogueStore.set({ status: "error", error: message });
   } finally {
     clearTimeout(timer);
   }

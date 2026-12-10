@@ -75,7 +75,7 @@ The design is led by artwork and set out like a magazine: large serif titles, a 
 | Dev dependencies | None. The scripts use Node's built-in modules only. |
 | Tests | Node's built-in test runner (`node --test`) |
 | Tooling | Node 20 or newer for the scripts and tests. The app itself is static files. |
-| Data | iTunes Lookup API: one request for all 63 track ids, cached for 24 hours |
+| Data | iTunes Lookup API: one request for all 63 track ids, cached for 24 hours. If Apple cannot be reached later, the last saved lookup is used. |
 
 ---
 
@@ -167,7 +167,7 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-50 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+52 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
@@ -176,7 +176,7 @@ npm test
 | `player.test.js` | play, pause and toggle; auto-skip of failed tracks with a stop after one pass; repeat one and all; restart versus previous; session save and paused restore; Media Session calls |
 | `library.test.js` | likes, follows, playlist name rules, duplicates, reordering, history limits, cleaning bad stored data, migrating old likes |
 | `search.test.js` | accent and case folding, ranking, filters, empty queries, and checks that every song points at a real album, artist and genre |
-| `apple.test.js` | artwork sizing, applying API results and caching them, and a failed request turning into an error state |
+| `apple.test.js` | artwork sizing, applying API results and caching them, a failed request turning into an error state, and falling back to an expired cache when Apple cannot be reached |
 
 DOM rendering and CSS were checked by hand in the browser at desktop, tablet and phone sizes.
 

@@ -2,8 +2,7 @@
 
 import { html } from "../core/dom.js";
 import { CHART, ALBUMS, SINGLES, COLLECTIONS, ARTISTS, getSong, getArtist, albumTitle, paletteFor } from "../data/catalogue.js";
-import { coverArt } from "../ui/artwork.js";
-import { collectionArt } from "../ui/artwork.js";
+import { coverArt, collectionArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
 import { sectionHead, playButton, albumTile, singleTile, collectionTile, artistIndex, ico } from "./parts.js";
 
@@ -11,7 +10,7 @@ function dateline(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
-function feature(ctx) {
+function feature() {
   const song = getSong(CHART[0]);
   const artist = getArtist(song.artist);
   const href = song.album ? "#album/" + song.album : "#album/" + song.cover;
@@ -70,7 +69,7 @@ export function render(ctx) {
         <p class="dateline">${dateline()}</p>
       </header>
 
-      ${feature(ctx)}
+      ${feature()}
       ${recent(ctx)}
 
       <section class="section" aria-labelledby="home-chart">

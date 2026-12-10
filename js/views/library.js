@@ -1,13 +1,13 @@
 // the user's own pages: library overview, liked songs, history and playlists
 
 import { html } from "../core/dom.js";
-import { plural, formatTotal, parseLength, timeAgo } from "../core/format.js";
+import { plural, timeAgo } from "../core/format.js";
 import { getSong, getArtist } from "../data/catalogue.js";
 import { mosaicArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { pageHead, sectionHead, emptyState, playButton, artistIndex, hero, notFound, ico } from "./parts.js";
+import { pageHead, sectionHead, emptyState, playButton, artistIndex, hero, notFound, ico, fullLength } from "./parts.js";
 
-const totalLength = (ids) => formatTotal(ids.reduce((sum, id) => sum + parseLength((getSong(id) || {}).length), 0));
+const totalLength = (ids) => fullLength(ids.map(getSong));
 
 function playlistRow(p) {
   const ids = p.tracks.map((t) => t.id);

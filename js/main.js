@@ -616,6 +616,15 @@ function renderBanner(state) {
     banner.hidden = false;
     return;
   }
+  if (state.status === "ready" && state.savedAt) {
+    // apple was unreachable, so the app runs on the last lookup it saved
+    const day = new Date(state.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    banner.innerHTML = String(html`${raw(icon("alert"))}<span>Apple Music could not be reached, so WaveMusic is using the previews it saved on ${day}. Most should still play.</span>
+      <button class="btn" type="button" data-action="retry-catalogue">Try again</button>`);
+    banner.dataset.tone = "info";
+    banner.hidden = false;
+    return;
+  }
   banner.hidden = true;
 }
 
@@ -660,7 +669,8 @@ window.addEventListener("pagehide", () => {
   library.flush();
 });
 window.addEventListener("online", () => {
-  if (catalogueStore.get().status === "error") loadCatalogue({ storage });
+  const state = catalogueStore.get();
+  if (state.status === "error" || state.savedAt) loadCatalogue({ storage });
 });
 
 router.start();

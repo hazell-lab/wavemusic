@@ -53,3 +53,39 @@ test("a successful lookup fills songs and artwork and is cached", async () => {
   assert.equal(fetched, false);
   assert.equal(catalogueStore.get().status, "ready");
 });
+
+test("an expired cache is used when the lookup fails, and replaced when it succeeds", async () => {
+  const backend = memoryBackend();
+  const storage = createStorage(backend);
+  const day = 24 * 3600000;
+  storage.write("apple.v1", {
+    time: 1000,
+    results: [{ trackId: 1499378607, previewUrl: "https://p/saved.m4a", artworkUrl100: "https://a/100x100bb.jpg" }]
+  });
+
+  // the cache is two days old and apple is down: use it, and say so
+  catalogueStore.set({ status: "idle", savedAt: 0 });
+  await loadCatalogue({ storage, fetchImpl: async () => ({ ok: false, status: 503 }), now: 1000 + 2 * day });
+  assert.equal(catalogueStore.get().status, "ready");
+  assert.equal(catalogueStore.get().savedAt, 1000);
+  assert.ok(catalogueStore.get().error);
+  assert.equal(getSong(1).audio, "https://p/saved.m4a");
+
+  // a later successful lookup clears the notice and refreshes the cache
+  await loadCatalogue({
+    storage,
+    fetchImpl: async () => ({ ok: true, json: async () => ({ results: [{ trackId: 1499378607, previewUrl: "https://p/new.m4a" }] }) }),
+    now: 1000 + 2 * day
+  });
+  assert.equal(catalogueStore.get().status, "ready");
+  assert.equal(catalogueStore.get().savedAt, 0);
+  assert.equal(catalogueStore.get().error, "");
+  assert.equal(getSong(1).audio, "https://p/new.m4a");
+});
+
+test("with no saved lookup at all, a failure is still an error", async () => {
+  catalogueStore.set({ status: "idle", savedAt: 0 });
+  await loadCatalogue({ storage: createStorage(memoryBackend()), fetchImpl: async () => ({ ok: false, status: 500 }) });
+  assert.equal(catalogueStore.get().status, "error");
+  assert.equal(catalogueStore.get().savedAt, 0);
+});

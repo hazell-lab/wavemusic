@@ -1,11 +1,17 @@
 // building blocks shared by the views
 
 import { html, raw } from "../core/dom.js";
+import { formatTotal, parseLength } from "../core/format.js";
 import { icon } from "../ui/icons.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
 import { getArtist, songsOfAlbum } from "../data/catalogue.js";
 
 export const ico = (name) => raw(icon(name));
+
+// total running time of the real songs. only 30-second previews play, so the
+// label always says it is the full length.
+export const fullLength = (songs) =>
+  formatTotal(songs.reduce((sum, s) => sum + parseLength((s && s.length) || ""), 0)) + " full length";
 
 export function sectionHead(title, { kicker = "", action = "", id = "" } = {}) {
   return html`<div class="section-head">

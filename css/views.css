@@ -483,7 +483,7 @@
 }
 
 .tile-play:hover {
-  background: #ffbe6b;
+  background: var(--signal-hover);
 }
 
 .tile:hover .tile-play,
@@ -910,14 +910,47 @@
     margin-top: var(--space-7);
   }
 
+  /* a small cover beside the kicker, so the title and play button fit on the
+     first screen above the mini player and tab bar */
   .feature {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    row-gap: 0;
+    align-items: center;
     margin-top: var(--space-5);
+  }
+
+  .feature-text {
+    display: contents;
+  }
+
+  .feature-art {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .feature .kicker {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .feature .kicker-rule {
+    display: none;
+  }
+
+  .feature-title,
+  .feature-byline,
+  .feature .hero-actions {
+    grid-column: 1 / -1;
   }
 
   .feature-title {
     font-size: clamp(40px, 12vw, 56px);
+    margin-top: var(--space-5);
+  }
+
+  .feature .hero-actions {
+    margin-top: var(--space-4);
   }
 
   .hero {

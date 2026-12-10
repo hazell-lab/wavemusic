@@ -24,6 +24,3 @@ export function createStore(initial) {
     }
   };
 }
-
-// true when any of the given keys changed between two states
-const changed = (next, prev, ...keys) => keys.some((key) => next[key] !== prev[key]);
