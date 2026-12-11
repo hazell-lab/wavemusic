@@ -465,6 +465,16 @@
   .tracks-chart .track-album {
     display: none;
   }
+
+  /* the columns are narrow here, so long titles wrap onto a second line instead of being cut */
+  .tracks-chart .track-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    line-height: 1.3;
+  }
 }
 
 /* the cover wall */
@@ -718,6 +728,9 @@
 
 .hero {
   position: relative;
+  /* keeps the tint behind the hero's content but in front of the page,
+     even after the page's entrance animation has finished */
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(200px, 340px) minmax(0, 1fr);
   gap: clamp(24px, 4vw, 56px);
@@ -783,6 +796,76 @@
 
 .follow-btn[aria-pressed="true"] {
   border-color: var(--signal);
+  color: var(--signal);
+}
+
+/* record-coloured heroes: the page takes its light from the record's own
+   palette, strongest by the cover and fading toward the text */
+
+.hero-coloured {
+  border-bottom-color: color-mix(in oklab, var(--hero-tint) 45%, var(--rule-strong));
+}
+
+/* the tint lifts the background, so the quietest text steps up a shade to keep 4.5:1 */
+.hero-coloured .kicker,
+.hero-coloured .hero-meta,
+.hero-coloured .artist-figure figcaption {
+  color: var(--paper-2);
+}
+
+.hero-coloured::before {
+  inset: calc(-1 * var(--space-6)) calc(-1 * var(--gutter)) 0;
+  background:
+    radial-gradient(110% 95% at 8% 0%, color-mix(in oklab, var(--hero-tint) 26%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in oklab, var(--hero-deep) 75%, transparent), transparent 92%);
+}
+
+/* sleeve notes under an album */
+
+.liner {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.liner-title {
+  margin-bottom: var(--space-4);
+  font: 400 var(--display-s)/1.2 var(--font-display);
+}
+
+.liner-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.liner-list dt {
+  margin-bottom: 4px;
+  font-size: var(--text-sm);
+  color: var(--paper-3);
+}
+
+.liner-list dd {
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--paper);
+}
+
+.liner-list a {
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 3px;
+}
+
+.liner-list a:hover {
+  color: var(--signal);
+  text-decoration-color: var(--signal);
+}
+
+/* a chart song's place, shown in track lists outside the chart */
+
+.track-rank {
+  margin-right: 8px;
+  font: 600 var(--text-label)/1 var(--font-mono);
   color: var(--signal);
 }
 
@@ -1382,4 +1465,208 @@
 
 .is-drop-after {
   box-shadow: inset 0 -2px 0 var(--signal);
+}
+
+/* rails: one row of records that scrolls sideways, with previous and next
+   buttons in the section head. the row bleeds to the page edge on phones */
+
+.rail-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(148px, 14vw, 196px);
+  gap: var(--space-5);
+  /* room for focus rings, which the scroll box would otherwise clip */
+  margin: -6px;
+  padding: 6px 6px var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 6px;
+  scrollbar-width: none;
+}
+
+.rail-track::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-item {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.rail-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.rail-nav[hidden] {
+  display: none;
+}
+
+.rail-btn {
+  border: 1px solid var(--rule-strong);
+}
+
+.rail-btn[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rail-btn[aria-disabled="true"]:hover {
+  background: transparent;
+  color: inherit;
+}
+
+@media (max-width: 759px) {
+  .rail-track {
+    grid-auto-columns: 40vw;
+    gap: var(--space-4);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+
+  /* on phones the row is swiped, so the buttons step aside */
+  .rail-nav {
+    display: none;
+  }
+}
+
+/* browse filters: the type reads as quiet tabs, the genres as one row of
+   tags that scrolls sideways instead of wrapping into a wall of boxes */
+
+.segmented-type {
+  gap: var(--space-5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.segmented-type .segment span {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font: 500 var(--text-sm)/1 var(--font-ui);
+  letter-spacing: 0;
+  color: var(--paper-3);
+}
+
+.segmented-type .segment:hover span {
+  color: var(--paper);
+}
+
+.segmented-type .segment input:checked + span {
+  background: transparent;
+  border-color: var(--signal);
+  color: var(--paper);
+}
+
+.segmented-genre {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: -4px;
+  padding: 4px 40px 4px 4px;
+  scrollbar-width: none;
+  /* the fade at the right edge says the row carries on */
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.segmented-genre::-webkit-scrollbar {
+  display: none;
+}
+
+.segmented-genre .segment {
+  flex: none;
+}
+
+.segmented-genre .segment span {
+  min-height: 34px;
+  padding: 0 12px;
+  border-color: var(--rule);
+  border-radius: 4px;
+  font: 500 var(--text-sm)/1 var(--font-ui);
+  letter-spacing: 0;
+}
+
+@media (pointer: coarse) {
+  .segmented-type .segment span,
+  .segmented-genre .segment span {
+    min-height: var(--tap);
+  }
+}
+
+/* genres are shown by their own covers */
+
+.genres {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+  gap: var(--space-6) var(--space-5);
+}
+
+.genre {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.genre:hover {
+  background: none;
+}
+
+/* a strip of the genre's own colour along the foot of its covers */
+.genre-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--genre);
+}
+
+.genre:hover .genre-art img {
+  transform: scale(1.03);
+}
+
+.genre:focus-visible {
+  outline: none;
+}
+
+.genre:focus-visible .genre-art {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.genre-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+}
+
+.genre:hover .genre-name {
+  transform: none;
+  color: var(--signal);
+}
+
+.genre-count {
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+/* library: liked songs and history are pinned above everything else */
+
+.section-pinned {
+  margin-top: var(--space-6);
+}
+
+.genre-art img {
+  transition: opacity var(--medium) var(--ease), transform 600ms var(--ease-out);
+}
+
+@media (max-width: 599px) {
+  .genres {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5) var(--space-4);
+  }
 }

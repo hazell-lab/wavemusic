@@ -11,6 +11,7 @@ import { createRouter } from "./router.js";
 import { injectIcons } from "./ui/icons.js";
 import { hydrateArtwork, watchImages } from "./ui/artwork.js";
 import { resetLists, syncTrackStates, syncUnavailable, syncLikeButtons } from "./ui/track-list.js";
+import { syncRails, watchRails, railPositions, restoreRails } from "./ui/rails.js";
 import { createPlayerUI } from "./ui/player-ui.js";
 import { toast, announce, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
 import { wireKeyboard } from "./ui/keyboard.js";
@@ -124,6 +125,7 @@ const router = createRouter({
     const keep = options.refresh || options.preserveFocus;
     const key = keep ? focusKey(document.activeElement) : null;
     const scroll = window.scrollY;
+    const rails = keep ? railPositions(view) : new Map();
 
     resetLists();
     const out = ROUTES[route.name](context(), route.param, route.query || {});
@@ -131,6 +133,8 @@ const router = createRouter({
     document.title = out.title + " · WaveMusic";
     hydrateArtwork(view);
     markCachedImages(view);
+    restoreRails(view, rails);
+    syncRails(view);
     const now = player.store.get();
     syncTrackStates(view, { currentId: now.current, status: now.status });
     updateNav(route.name);
@@ -212,6 +216,7 @@ catalogueStore.subscribe((next, prev) => {
 // global wiring
 
 watchImages(document);
+watchRails(view);
 markCachedImages(document);
 wireMenu();
 wireDialog();

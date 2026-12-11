@@ -93,6 +93,21 @@ export function artistTile(artist) {
   });
 }
 
+// a horizontal row of tiles. its previous and next buttons go in the section
+// head (railButtons) and are switched on by ui/rails.js as the row scrolls
+export function rail(id, label, tiles) {
+  return html`<ul class="rail-track" id="${id}" aria-label="${label}">${tiles.map((t) => html`<li class="rail-item">${t}</li>`)}</ul>`;
+}
+
+export function railButtons(id, label) {
+  return html`<div class="rail-nav" data-for="${id}">
+    <button class="icon-btn rail-btn" type="button" data-action="rail-scroll" data-target="${id}" data-dir="-1"
+      aria-controls="${id}" aria-label="Show earlier ${label}" aria-disabled="true">${ico("chevronLeft")}</button>
+    <button class="icon-btn rail-btn" type="button" data-action="rail-scroll" data-target="${id}" data-dir="1"
+      aria-controls="${id}" aria-label="Show more ${label}">${ico("chevronRight")}</button>
+  </div>`;
+}
+
 // a typographic index of artist names
 export function artistIndex(artists, label = "Artists") {
   return html`<ul class="artist-index" aria-label="${label}">${artists.map(
@@ -113,8 +128,9 @@ export const record = (songIds) =>
   html`<span class="record" data-songs="${songIds.join(",")}" aria-hidden="true"></span>`;
 
 // the big header on detail pages
-export function hero({ art, kicker, title, byline = "", meta = "", description = "", actions = "", tint = "", round = false, disc = null }) {
-  return html`<header class="hero${round ? " hero-round" : ""}${disc ? " hero-disc" : ""}"${tint ? html` style="--hero-tint:${tint}"` : ""}>
+export function hero({ art, kicker, title, byline = "", meta = "", description = "", actions = "", tint = "", deep = "", round = false, disc = null }) {
+  const style = (tint ? "--hero-tint:" + tint + ";" : "") + (deep ? "--hero-deep:" + deep + ";" : "");
+  return html`<header class="hero${round ? " hero-round" : ""}${disc ? " hero-disc" : ""}${deep ? " hero-coloured" : ""}"${style ? html` style="${style}"` : ""}>
     <div class="hero-art">${art}${disc ? record(disc) : ""}</div>
     <div class="hero-text">
       <p class="kicker">${kicker}</p>

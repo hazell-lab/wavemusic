@@ -23,6 +23,7 @@ const ICONS = {
   volumeMute: '<path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="m16 10 4 4"/><path d="m20 10-4 4"/>',
   chevronDown: '<path d="m6 9.5 6 6 6-6"/>',
   chevronRight: '<path d="m9.5 6 6 6-6 6"/>',
+  chevronLeft: '<path d="m14.5 6-6 6 6 6"/>',
   arrowUp: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
   arrowDown: '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
   more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',

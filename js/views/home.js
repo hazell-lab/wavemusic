@@ -4,7 +4,7 @@ import { html } from "../core/dom.js";
 import { CHART, ALBUMS, SINGLES, COLLECTIONS, ARTISTS, getSong, getArtist, albumTitle, paletteFor } from "../data/catalogue.js";
 import { coverArt, collectionArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { sectionHead, playButton, albumTile, singleTile, collectionTile, artistIndex, ico, record } from "./parts.js";
+import { sectionHead, playButton, albumTile, singleTile, collectionTile, artistIndex, ico, record, rail, railButtons } from "./parts.js";
 
 function dateline(now = new Date()) {
   return now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -82,13 +82,13 @@ export function render(ctx) {
       </section>
 
       <section class="section" aria-labelledby="home-albums">
-        ${sectionHead("Albums", { id: "home-albums", kicker: "Newest first" })}
-        <div class="wall">${albums.map((a) => albumTile(a))}</div>
+        ${sectionHead("Albums", { id: "home-albums", kicker: "Newest first", action: railButtons("rail-albums", "albums") })}
+        ${rail("rail-albums", "Albums, newest first", albums.map((a) => albumTile(a)))}
       </section>
 
       <section class="section" aria-labelledby="home-singles">
-        ${sectionHead("Singles", { id: "home-singles", kicker: "2024 releases" })}
-        <div class="wall wall-small">${SINGLES.map((s) => singleTile(s))}</div>
+        ${sectionHead("Singles", { id: "home-singles", kicker: "2024 releases", action: railButtons("rail-singles", "singles") })}
+        ${rail("rail-singles", "Singles", SINGLES.map((s) => singleTile(s)))}
       </section>
 
       <section class="section" aria-labelledby="home-collections">
@@ -97,8 +97,8 @@ export function render(ctx) {
       </section>
 
       <section class="section" aria-labelledby="home-mixes">
-        ${sectionHead("Mixes", { id: "home-mixes", kicker: "Themed blends" })}
-        <div class="wall wall-small">${mixes.map(collectionTile)}</div>
+        ${sectionHead("Mixes", { id: "home-mixes", kicker: "Themed blends", action: railButtons("rail-mixes", "mixes") })}
+        ${rail("rail-mixes", "Mixes", mixes.map(collectionTile))}
       </section>
 
       <section class="section" aria-labelledby="home-artists">

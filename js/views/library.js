@@ -2,10 +2,10 @@
 
 import { html } from "../core/dom.js";
 import { plural, timeAgo } from "../core/format.js";
-import { getSong, getArtist } from "../data/catalogue.js";
+import { getSong, getArtist, getAlbum, getSingle } from "../data/catalogue.js";
 import { mosaicArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { pageHead, sectionHead, emptyState, playButton, artistIndex, hero, notFound, ico, fullLength } from "./parts.js";
+import { pageHead, sectionHead, emptyState, playButton, hero, notFound, ico, fullLength, rail, railButtons, albumTile, singleTile, artistTile } from "./parts.js";
 
 const totalLength = (ids) => fullLength(ids.map(getSong));
 
@@ -27,12 +27,43 @@ function playlistRow(p) {
   </li>`;
 }
 
+// the records behind recent plays, newest first, each record once
+function recentRecords(history) {
+  const seen = new Set();
+  const out = [];
+  history.forEach((h) => {
+    const song = getSong(h.id);
+    if (!song || seen.has(song.cover)) return;
+    seen.add(song.cover);
+    const album = getAlbum(song.cover);
+    const single = album ? null : getSingle(song.cover);
+    if (album) out.push(albumTile(album));
+    else if (single) out.push(singleTile(single));
+  });
+  return out.slice(0, 12);
+}
+
 export function renderLibrary(ctx) {
   const { lib } = ctx;
   const followed = lib.followed.map(getArtist).filter(Boolean);
+  const records = recentRecords(lib.history);
   return {
     title: "Library",
     html: html`${pageHead("Library", "Everything here is saved in this browser only.")}
+
+      <section class="section section-pinned" aria-label="Saved songs and history">
+        <ul class="shelf">
+          <li><a class="shelf-link" href="#liked">${ico("heart")}<span class="shelf-title">Liked songs</span><span class="shelf-meta">${plural(lib.liked.length, "song")}</span>${ico("chevronRight")}</a></li>
+          <li><a class="shelf-link" href="#recent">${ico("history")}<span class="shelf-title">Recently played</span><span class="shelf-meta">${plural(lib.history.length, "play")}</span>${ico("chevronRight")}</a></li>
+        </ul>
+      </section>
+
+      ${records.length
+        ? html`<section class="section" aria-labelledby="lib-recent">
+            ${sectionHead("Jump back in", { id: "lib-recent", kicker: "Records you played lately", action: railButtons("rail-lib-recent", "records") })}
+            ${rail("rail-lib-recent", "Records you played lately", records)}
+          </section>`
+        : ""}
 
       <section class="section" aria-labelledby="lib-playlists">
         ${sectionHead("Your playlists", {
@@ -52,18 +83,10 @@ export function renderLibrary(ctx) {
             })}
       </section>
 
-      <section class="section" aria-labelledby="lib-shelf">
-        ${sectionHead("Shelf", { id: "lib-shelf" })}
-        <ul class="shelf">
-          <li><a class="shelf-link" href="#liked">${ico("heart")}<span class="shelf-title">Liked songs</span><span class="shelf-meta">${plural(lib.liked.length, "song")}</span>${ico("chevronRight")}</a></li>
-          <li><a class="shelf-link" href="#recent">${ico("history")}<span class="shelf-title">Recently played</span><span class="shelf-meta">${plural(lib.history.length, "play")}</span>${ico("chevronRight")}</a></li>
-        </ul>
-      </section>
-
       <section class="section" aria-labelledby="lib-artists">
-        ${sectionHead("Artists you follow", { id: "lib-artists", kicker: plural(followed.length, "artist") })}
+        ${sectionHead("Artists you follow", { id: "lib-artists", kicker: plural(followed.length, "artist"), action: followed.length ? railButtons("rail-lib-artists", "artists") : "" })}
         ${followed.length
-          ? artistIndex(followed, "Artists you follow")
+          ? rail("rail-lib-artists", "Artists you follow", followed.map(artistTile))
           : emptyState({
               title: "You are not following anyone yet.",
               text: "Open an artist and press Follow to keep them here.",

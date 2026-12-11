@@ -7,6 +7,7 @@ import { appleUrlFor, loadCatalogue } from "../data/apple.js";
 import { getList } from "../ui/track-list.js";
 import { toast, announce, openMenu } from "../ui/overlays.js";
 import { wireReorder } from "../ui/reorder.js";
+import { scrollRail } from "../ui/rails.js";
 import { idsFrom, songName } from "./shared.js";
 
 export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable }) {
@@ -108,6 +109,7 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
     "play-list": (el) => playFromList(el.dataset.list, Number(el.dataset.pos)),
     "queue-ids": (el) => queueIds(idsFrom(el), "next"),
     "toggle-play": () => player.togglePlay(),
+    "rail-scroll": (el) => scrollRail(el),
     next: () => player.next(),
     prev: () => player.previous(),
     shuffle: () => announce(player.toggleShuffle() ? "Shuffle on" : "Shuffle off"),

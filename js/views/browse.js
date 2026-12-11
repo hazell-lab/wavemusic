@@ -7,6 +7,7 @@ import * as C from "../data/catalogue.js";
 import { search } from "../search/search.js";
 import { formatHash } from "../router.js";
 import { trackList } from "../ui/track-list.js";
+import { mosaicArt } from "../ui/artwork.js";
 import { sectionHead, albumTile, singleTile, collectionTile, artistTile, emptyState, artistIndex, playButton, ico } from "./parts.js";
 
 const TYPES = [
@@ -69,7 +70,7 @@ const catalogue = {
 };
 
 function radios(name, options, current, label) {
-  return html`<fieldset class="segmented">
+  return html`<fieldset class="segmented segmented-${name}">
     <legend class="sr-only">${label}</legend>
     ${options.map(
       ([value, text]) => html`<label class="segment">
@@ -80,12 +81,19 @@ function radios(name, options, current, label) {
   </fieldset>`;
 }
 
+// each genre is shown by the covers of its own records, most charted first
 function genreGrid() {
   return html`<ul class="genres">${C.GENRES.map((g) => {
-    const count = C.songsOfGenre(g.genre).length;
+    const songs = C.songsOfGenre(g.genre);
+    const ids = songs
+      .map((s) => s.id)
+      .sort((a, b) => (C.chartRank(a) || 99) - (C.chartRank(b) || 99));
     return html`<li><a class="genre" href="#category/${g.id}" style="--genre:${C.PALETTES[g.id][0]}">
-      <span class="genre-name">${g.title}</span>
-      <span class="genre-count">${plural(count, "song")}</span>
+      ${mosaicArt(ids, { size: 300, className: "genre-art" })}
+      <span class="genre-text">
+        <span class="genre-name">${g.title}</span>
+        <span class="genre-count">${plural(songs.length, "song")}</span>
+      </span>
     </a></li>`;
   })}</ul>`;
 }

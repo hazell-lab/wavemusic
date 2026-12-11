@@ -7,7 +7,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { SONGS, CHART } from "../../js/data/catalogue.js";
+import { SONGS, CHART, getAlbum } from "../../js/data/catalogue.js";
 import { findBrowser, launchBrowser, openPage, sleep } from "./cdp.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -131,6 +131,10 @@ test("the home page renders the chart and the feature", { skip }, async () => {
   assert.equal(await page.eval(`document.title`), "Listen · WaveMusic");
   assert.equal(await page.eval(`document.querySelectorAll('[data-list="chart"] .track').length`), CHART.length);
   assert.ok(await page.eval(`!!document.querySelector(".feature-title")`));
+  // before anything plays, the deck shows the song play will start
+  assert.equal(await page.eval(`document.getElementById("deck").dataset.cued`), "true");
+  assert.equal(await page.eval(`document.querySelector("#deck-status .deck-status-text").textContent`), "Cued");
+  assert.equal(await page.eval(`document.getElementById("deck-title").textContent`), SONGS.find((s) => s.id === CHART[0]).title);
 });
 
 test("play the chart starts a preview, and pause stops it", { skip }, async () => {
@@ -236,6 +240,32 @@ test("browse offers decades, and a decade filters the catalogue", { skip }, asyn
   await click(".decade");
   await page.waitFor(`/era=/.test(location.hash) && /from the/.test(document.getElementById("browse-summary").textContent)`, { what: "a decade filter" });
   assert.ok(await page.eval(`!!document.querySelector(".filter-chip")`), "the active decade can be removed");
+});
+
+test("an album page links its decade, marks chart songs and has sleeve notes", { skip }, async () => {
+  const charted = SONGS.find((s) => s.album && CHART.includes(s.id));
+  const rank = CHART.indexOf(charted.id) + 1;
+  await page.hash("#album/" + charted.album);
+  await page.waitFor(`document.querySelector(".liner")`, { what: "the sleeve notes" });
+  assert.equal(await page.eval(`document.querySelector('.hero .kicker a[href^="#search?era="]').getAttribute("href")`), "#search?era=" + Math.floor(getAlbum(charted.album).year / 10) * 10 + "s");
+  assert.equal(await page.eval(`document.querySelector('.track[data-track-id="${charted.id}"] .track-rank [aria-hidden]').textContent`), "No. " + rank);
+  assert.ok((await page.eval(`document.querySelector(".liner").textContent`)).includes("at number " + rank));
+  assert.equal(await page.eval(`document.getElementById("deck").dataset.cued`), "false");
+});
+
+test("rails step with their buttons, and the library leads with your music", { skip }, async () => {
+  await page.hash("#home");
+  await page.waitFor(`document.getElementById("rail-albums")`, { what: "the albums rail" });
+  const back = `document.querySelector('[data-target="rail-albums"][data-dir="-1"]')`;
+  assert.equal(await page.eval(`${back}.getAttribute("aria-disabled")`), "true");
+  await click('[data-target="rail-albums"][data-dir="1"]');
+  await page.waitFor(`document.getElementById("rail-albums").scrollLeft > 0 && ${back}.getAttribute("aria-disabled") === "false"`, { what: "the rail to move on" });
+
+  // songs were played earlier in this run, so their records are ready to jump back into
+  await page.hash("#library");
+  await page.waitFor(`document.getElementById("rail-lib-recent")`, { what: "the jump back in rail" });
+  assert.equal(await page.eval(`document.querySelector("#view .shelf-link").getAttribute("href")`), "#liked");
+  assert.ok(await page.eval(`document.querySelectorAll("#rail-lib-recent .tile").length >= 1`));
 });
 
 test("on a phone the main button clears the player bars", { skip }, async () => {

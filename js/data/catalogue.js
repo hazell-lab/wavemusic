@@ -37,7 +37,8 @@ export const songsOfArtist = (artistId) => SONGS.filter((s) => s.artist === arti
 export const albumsOfArtist = (artistId) => ALBUMS.filter((a) => a.artist === artistId);
 export const singlesOfArtist = (artistId) => SINGLES.filter((s) => s.artist === artistId);
 export const songsOfGenre = (genre) => SONGS.filter((s) => s.genre === genre);
-const chartRank = (songId) => CHART.indexOf(Number(songId)) + 1;
+// a song's place on the chart, or 0 when it is not on it
+export const chartRank = (songId) => CHART.indexOf(Number(songId)) + 1;
 
 // popular songs first (by chart rank), then the rest in catalogue order
 export function topSongsOfArtist(artistId, limit = 5) {

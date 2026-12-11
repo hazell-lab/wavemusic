@@ -38,7 +38,7 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 **Player**
 - Play and pause, previous and next, a seek bar, elapsed and total time, volume, mute, shuffle and three repeat modes (off, all, one).
 - Previous restarts the track if more than 3 seconds have played, as in most players.
-- Shows the track, artist, album, artwork and a live status lamp: idle, loading, playing, paused or error.
+- Shows the track, artist, album, artwork and a live status lamp: cued, loading, playing, paused or error. Before anything plays, the deck shows the chart's number one as cued, because that is what play will start.
 - Remembers the queue, track, position, volume, shuffle and repeat. After a reload the session comes back paused, at the same position.
 - If a preview fails, the player says so, shows a toast and moves on to the next playable track. It stops after one full pass, so it never loops on broken tracks.
 - On tablets and phones the thin progress line on the mini player is also a seek bar.
@@ -60,6 +60,12 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 - Filter by result type, by genre and by decade. Ten genre pages.
 - The search, its filters and the decade live in the address (`#search?q=love&type=songs`), so a reload, Back and Forward, and a shared link all show the same results.
 - Before you search, Browse offers "Because you liked" (songs near your latest like or play), the decades, the genres and every artist.
+
+**Album and artist pages**
+- Each header takes its light from the record's own palette.
+- The year and genre link to that decade and that genre.
+- Songs on the chart carry their place ("No. 5") in every track list outside the chart.
+- Albums end with short sleeve notes: artist, release year, genre, running time and where its songs sit on the chart.
 - Clear states when there is nothing to show yet, no results (with a reset button), the catalogue is still loading, or it failed to load (with a retry button).
 
 **Pages**
@@ -211,7 +217,7 @@ npm run e2e
 
 `npm run lint` checks every script for syntax errors, unused or duplicate imports, unused private helpers, `console.log` in app code and capitalised comments.
 
-`npm run e2e` builds `dist/`, serves it and drives a headless Chrome or Edge through the DevTools protocol, with no packages to install. Apple is replaced by fixtures (a lookup answer, silent previews and blank artwork), so the run is the same every time and needs no network. It plays the chart and pauses, reorders the queue, likes a song, creates a playlist, drags a row with a real mouse, removes a row and undoes it, reloads to check persistence, deletes the playlist, searches and reloads with the query in the address, filters by decade, checks the phone home screen, checks the console stays clean, and finally stops the server and reloads to prove the offline shell works. It needs Node 22 or newer; set `CHROME_PATH` if your browser is installed somewhere unusual.
+`npm run e2e` builds `dist/`, serves it and drives a headless Chrome or Edge through the DevTools protocol, with no packages to install. Apple is replaced by fixtures (a lookup answer, silent previews and blank artwork), so the run is the same every time and needs no network. It plays the chart and pauses, reorders the queue, likes a song, creates a playlist, drags a row with a real mouse, removes a row and undoes it, reloads to check persistence, deletes the playlist, searches and reloads with the query in the address, filters by decade, checks an album page's decade link, chart marks and sleeve notes, checks the cued deck, checks the phone home screen, checks the console stays clean, and finally stops the server and reloads to prove the offline shell works. It needs Node 22 or newer; set `CHROME_PATH` if your browser is installed somewhere unusual.
 
 Layout and visual details were also checked by hand in the browser at desktop, tablet and phone sizes.
 

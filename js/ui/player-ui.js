@@ -4,7 +4,7 @@
 
 import { $, html, raw, setText, prefersReducedMotion } from "../core/dom.js";
 import { formatTime, plural } from "../core/format.js";
-import { getSong, artistName, albumTitle, getArtist, paletteFor } from "../data/catalogue.js";
+import { getSong, artistName, albumTitle, getArtist, paletteFor, CHART } from "../data/catalogue.js";
 import { artworkFor } from "../data/apple.js";
 import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
@@ -21,6 +21,9 @@ const STATUS_TEXT = {
   ended: "Finished",
   error: "Unavailable"
 };
+
+// nothing loaded and nothing queued: play would start the chart from the top
+const isCued = (state) => !state.current && !state.queue.entries.length;
 
 export function createPlayerUI({ player, library, isUnavailable }) {
   const el = {
@@ -72,6 +75,21 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.tools.hidden = !has;
     el.seek.disabled = !has;
     el.miniSeek.disabled = !has;
+    // with an empty queue, play starts the chart, so the deck shows its first song as cued
+    const cued = isCued(state) ? getSong(CHART[0]) : null;
+    el.deck.dataset.cued = cued ? "true" : "false";
+    el.mini.dataset.cued = cued ? "true" : "false";
+    if (cued) {
+      setText(el.title, cued.title);
+      el.sub.textContent = artistName(cued) + ". Number one on the chart, ready when you press play.";
+      setArt(el.art, artworkFor(cued.cover, 600) || DEFAULT_COVER, "Cover of " + albumTitle(cued) + ", cued");
+      setArt(el.miniArt, artworkFor(cued.cover, 120) || DEFAULT_COVER, "");
+      setText(el.miniTitle, cued.title);
+      setText(el.miniArtist, "Cued. Tap play to start");
+      el.miniOpen.setAttribute("aria-label", "Open player: " + cued.title + " is cued");
+      el.deck.style.setProperty("--tint", paletteFor(cued.cover)[0]);
+      return;
+    }
     if (!song) {
       setText(el.title, "Nothing playing");
       el.sub.textContent = "Pick a track, or start the chart.";
@@ -133,7 +151,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     const status = state.status;
     el.deck.dataset.status = status;
     el.mini.dataset.status = status;
-    setText(el.status, STATUS_TEXT[status] || status);
+    setText(el.status, status === "idle" && isCued(state) ? "Cued" : STATUS_TEXT[status] || status);
     const playing = status === "playing" || status === "loading";
     el.playButtons.forEach((btn) => {
       btn.setAttribute("aria-label", playing ? "Pause" : "Play");
@@ -349,8 +367,9 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   // store subscription
 
   function render(state, prev) {
-    if (!prev || state.current !== prev.current) renderTrack(state);
-    if (!prev || state.status !== prev.status || state.error !== prev.error) renderStatus(state);
+    const cueChanged = !!prev && isCued(state) !== isCued(prev);
+    if (!prev || state.current !== prev.current || cueChanged) renderTrack(state);
+    if (!prev || state.status !== prev.status || state.error !== prev.error || cueChanged) renderStatus(state);
     if (!prev || state.shuffle !== prev.shuffle || state.repeat !== prev.repeat) renderModes(state);
     if (!prev || state.volume !== prev.volume || state.muted !== prev.muted) renderVolume(state);
     if (!prev || state.queue !== prev.queue || state.source !== prev.source || state.current !== prev.current) renderQueue(state);

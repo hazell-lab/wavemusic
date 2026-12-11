@@ -3,7 +3,7 @@
 
 import { html, raw } from "../core/dom.js";
 import { pad2 } from "../core/format.js";
-import { getSong, artistName, albumTitle } from "../data/catalogue.js";
+import { getSong, artistName, albumTitle, chartRank } from "../data/catalogue.js";
 import { songArt } from "./artwork.js";
 import { icon } from "./icons.js";
 
@@ -43,6 +43,8 @@ function trackRow({ listId, songId, pos, variant, note, ctx, reorder = false }) 
   const number = variant === "chart" ? pad2(pos + 1) : String(pos + 1);
   const albumHref = song.album ? "#album/" + song.album : "#artist/" + song.artist;
   const extra = note ? note(song.id, pos) : "";
+  // outside the chart itself, chart songs carry their place, in words as well as number
+  const rank = variant === "chart" ? 0 : chartRank(song.id);
 
   return String(html`<li class="track${isCurrent ? " is-current" : ""}${playing ? " is-playing" : ""}${unavailable ? " is-unavailable" : ""}"
     data-track-id="${song.id}" data-pos="${pos}"${isCurrent ? raw(' aria-current="true"') : ""}>
@@ -52,7 +54,9 @@ function trackRow({ listId, songId, pos, variant, note, ctx, reorder = false }) 
       ${variant === "album" ? "" : songArt(song.id, { size: 120, className: "track-art" })}
       <span class="track-text">
         <span class="track-title">${song.title}</span>
-        <span class="track-artist">${artist}${
+        <span class="track-artist">${
+          rank ? html`<span class="track-rank" title="Number ${String(rank)} on the WaveMusic chart"><span aria-hidden="true">No. ${String(rank)}</span><span class="sr-only">, number ${String(rank)} on the chart</span></span>` : ""
+        }${artist}${
           unavailable ? html`<span class="tag">No preview</span>` : ""
         }</span>
       </span>

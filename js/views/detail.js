@@ -1,12 +1,36 @@
 // album, single, artist and curated collection pages
 
 import { html } from "../core/dom.js";
-import { plural } from "../core/format.js";
+import { plural, decadeOf } from "../core/format.js";
 import * as C from "../data/catalogue.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
 import { artistUrlFor } from "../data/apple.js";
 import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength } from "./parts.js";
+
+// the year links to everything from its decade
+function yearLink(year) {
+  const decade = decadeOf(year);
+  return decade ? html`<a href="#search?era=${decade}" title="Everything from the ${decade}">${String(year)}</a>` : String(year);
+}
+
+// sleeve notes under an album, built only from what the catalogue knows
+function linerNotes(item, artist, songs, genre) {
+  const charted = songs.map((s) => ({ s, rank: C.chartRank(s.id) })).filter((x) => x.rank).sort((a, b) => a.rank - b.rank);
+  const decade = decadeOf(item.year);
+  return html`<section class="section liner" aria-labelledby="liner-title">
+    <h2 class="liner-title" id="liner-title">About this record</h2>
+    <dl class="liner-list">
+      <div><dt>Artist</dt><dd><a href="#artist/${artist.id}">${artist.name}</a></dd></div>
+      <div><dt>Released</dt><dd>${String(item.year)}${decade ? html`, <a href="#search?era=${decade}">more from the ${decade}</a>` : ""}</dd></div>
+      <div><dt>Genre</dt><dd>${genreLink(genre)}</dd></div>
+      <div><dt>Running time</dt><dd>${songs.length > 1 ? fullLength(songs) + ", " + plural(songs.length, "song") + " here" : songs[0].length + " full length"}</dd></div>
+      <div><dt>On the chart</dt><dd>${charted.length
+        ? charted.map((x, i) => html`${i ? ", " : ""}“${x.s.title}” at number ${String(x.rank)}`)
+        : "Not on the chart this week"}</dd></div>
+    </dl>
+  </section>`;
+}
 
 function genreLink(genreName) {
   const g = C.genreByName(genreName);
@@ -55,17 +79,19 @@ export function renderAlbum(ctx, id) {
     title: item.title + " by " + artist.name,
     html: html`${hero({
         art: coverArt(id, { size: 600, eager: true, alt: "Cover of " + item.title }),
-        kicker: html`${album ? "Album" : "Single"} · ${String(item.year)} · ${genreLink(genre)}`,
+        kicker: html`${album ? "Album" : "Single"} · ${yearLink(item.year)} · ${genreLink(genre)}`,
         title: item.title,
         byline: html`<a href="#artist/${artist.id}">${artist.name}</a>`,
         meta: plural(songs.length, "song") + " · " + fullLength(songs) + " · 30-second previews",
         tint: C.paletteFor(id)[0],
+        deep: C.paletteFor(id)[1],
         disc: ids,
         actions: html`${playButton(ids, item.title)}
           ${ids.length > 1 ? playButton(ids, item.title, { label: "Shuffle", shuffle: true, primary: false }) : ""}
           ${addAllButton(ids)}${shareButton}`
       })}
       ${trackList({ id: "album", ids, source: item.title, variant: album ? "album" : "default", ctx: ctx.track })}
+      ${linerNotes(item, artist, songs, genre)}
       ${moreFromArtist(artist.id, id)}
       ${sameGenre(genre, id)}`
   };
@@ -89,6 +115,7 @@ export function renderArtist(ctx, id) {
         title: artist.name,
         meta: plural(songs.length, "song") + " in the WaveMusic catalogue",
         tint: C.paletteFor(id)[0],
+        deep: C.paletteFor(id)[1],
         actions: html`${playButton(top, artist.name, { label: "Play top songs" })}
           ${ids.length > 1 ? playButton(ids, artist.name, { label: "Shuffle all", shuffle: true, primary: false }) : ""}
           <button class="btn follow-btn${following ? " is-on" : ""}" type="button" data-action="follow" data-id="${id}"
@@ -123,6 +150,7 @@ export function renderCollection(ctx, id) {
         description: collection.description,
         meta: "Curated by WaveMusic · " + plural(songs.length, "song") + " · " + fullLength(songs) + " · 30-second previews",
         tint: C.paletteFor(id)[0],
+        deep: C.paletteFor(id)[1],
         actions: html`${playButton(ids, collection.title)}
           ${playButton(ids, collection.title, { label: "Shuffle", shuffle: true, primary: false })}
           <button class="btn" type="button" data-action="copy-collection" data-id="${id}">${ico("plus")}<span>Save as playlist</span></button>
