@@ -144,14 +144,25 @@
   transition: transform var(--slow) var(--ease-out);
 }
 
-.feature-art:hover .record,
-.feature:focus-within .record,
-.hero-disc .hero-art:hover .record {
+.feature:focus-within .record {
   transform: translateX(9%) rotate(40deg);
 }
 
-.record.is-spinning {
-  animation: record-spin 4s linear infinite;
+@media (hover: hover) and (pointer: fine) {
+  .feature-art:hover .record,
+  .hero-disc .hero-art:hover .record {
+    transform: translateX(9%) rotate(40deg);
+  }
+}
+
+/* always set and only paused, so a stopped record rests where it is */
+.record {
+  animation: record-spin 4s linear infinite paused;
+}
+
+.record.is-spinning,
+.deck[data-status="playing"] .deck-record {
+  animation-play-state: running;
 }
 
 @keyframes record-spin {
@@ -164,7 +175,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .record.is-spinning {
+  .record {
     animation: none;
   }
 }
@@ -508,14 +519,26 @@
   transition: opacity var(--medium) var(--ease), transform var(--slow) var(--ease-out);
 }
 
-.tile-link:hover .art,
 .tile-link:focus-visible .art {
   transform: translateY(-4px);
   box-shadow: 0 22px 34px -18px rgba(0, 0, 0, 0.85);
 }
 
-.tile-link:hover .art img {
-  transform: scale(1.035);
+/* a tap would leave these stuck on */
+@media (hover: hover) and (pointer: fine) {
+  .tile-link:hover .art {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 34px -18px rgba(0, 0, 0, 0.85);
+  }
+
+  .tile-link:hover .art img {
+    transform: scale(1.035);
+  }
+}
+
+.tile-link:active .art {
+  transform: scale(0.98);
+  transition-duration: var(--fast);
 }
 
 .tile-link:focus-visible {
@@ -1492,6 +1515,33 @@
 .rail-item {
   min-width: 0;
   scroll-snap-align: start;
+}
+
+/* flicking through a crate: a record tips away as it slides past either end of
+   the row and stands up straight once it is fully in view */
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rail-item {
+      animation: crate linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+@keyframes crate {
+  entry 0% {
+    opacity: 0.4;
+    transform: perspective(700px) rotateY(-38deg) scale(0.9);
+  }
+  entry 100%,
+  exit 0% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 100% {
+    opacity: 0.4;
+    transform: perspective(700px) rotateY(38deg) scale(0.9);
+  }
 }
 
 .rail-nav {

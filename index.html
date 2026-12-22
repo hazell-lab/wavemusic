@@ -74,17 +74,23 @@
 
     <!-- the player: a column on wide screens, a full-screen sheet on small ones -->
     <aside class="deck" id="deck" aria-labelledby="deck-heading" data-status="idle">
-      <div class="deck-head">
+      <div class="deck-glow" id="deck-glow" aria-hidden="true"></div>
+      <div class="deck-head" id="deck-head">
         <button class="icon-btn deck-close" type="button" data-action="close-deck" aria-label="Close player">
           <svg class="ico" aria-hidden="true"><use href="#i-chevronDown"></use></svg>
         </button>
         <h2 class="kicker" id="deck-heading">Now playing</h2>
         <p class="deck-status" id="deck-status"><span class="led" aria-hidden="true"></span><span class="deck-status-text">Idle</span></p>
+        <button class="icon-btn room-btn" type="button" id="room-btn" data-action="toggle-room" aria-label="Open the listening room" title="Listening room (F)">
+          <svg class="ico ico-expand" aria-hidden="true"><use href="#i-expand"></use></svg>
+          <svg class="ico ico-collapse" aria-hidden="true"><use href="#i-collapse"></use></svg>
+        </button>
       </div>
 
       <div class="deck-body">
         <div class="deck-now">
           <figure class="deck-art" id="deck-art-frame">
+            <span class="record deck-record" id="deck-record" aria-hidden="true"></span>
             <img id="deck-art" src="assets/images/default-cover.svg" alt="" width="600" height="600" decoding="async">
           </figure>
 
@@ -107,7 +113,11 @@
           <p class="deck-error" id="deck-error" hidden></p>
 
           <div class="seek" id="seek">
-            <input class="range seek-range" id="seek-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" aria-valuetext="0:00 of 0:00" disabled>
+            <div class="wave" id="wave">
+              <svg class="wave-rest" preserveAspectRatio="none" aria-hidden="true"><path></path></svg>
+              <svg class="wave-played" preserveAspectRatio="none" aria-hidden="true"><path></path></svg>
+              <input class="range seek-range" id="seek-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" aria-valuetext="0:00 of 0:00" disabled>
+            </div>
             <div class="seek-times">
               <span class="time" id="time-current">0:00</span>
               <span class="seek-note">30s preview</span>

@@ -21,6 +21,8 @@ const ICONS = {
   volume: '<path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.6 7a7 7 0 0 1 0 10"/>',
   volumeLow: '<path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/>',
   volumeMute: '<path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="m16 10 4 4"/><path d="m20 10-4 4"/>',
+  expand: '<path d="M14 4h6v6"/><path d="m20 4-7 7"/><path d="M10 20H4v-6"/><path d="m4 20 7-7"/>',
+  collapse: '<path d="M20 10h-6V4"/><path d="m14 10 6.5-6.5"/><path d="M4 14h6v6"/><path d="m10 14-6.5 6.5"/>',
   chevronDown: '<path d="m6 9.5 6 6 6-6"/>',
   chevronRight: '<path d="m9.5 6 6 6-6 6"/>',
   chevronLeft: '<path d="m14.5 6-6 6 6 6"/>',

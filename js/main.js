@@ -12,6 +12,7 @@ import { injectIcons } from "./ui/icons.js";
 import { hydrateArtwork, watchImages } from "./ui/artwork.js";
 import { resetLists, syncTrackStates, syncUnavailable, syncLikeButtons } from "./ui/track-list.js";
 import { syncRails, watchRails, railPositions, restoreRails } from "./ui/rails.js";
+import { watchMorph, morphTo } from "./ui/morph.js";
 import { createPlayerUI } from "./ui/player-ui.js";
 import { toast, announce, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
 import { wireKeyboard } from "./ui/keyboard.js";
@@ -120,49 +121,55 @@ const router = createRouter({
   fallback: "home",
   onRender(route, options) {
     closeMenu(false);
-    if (options.isNew && ui.isSheet()) ui.closeSheet({ restoreFocus: false });
-
-    const keep = options.refresh || options.preserveFocus;
-    const key = keep ? focusKey(document.activeElement) : null;
-    const scroll = window.scrollY;
-    const rails = keep ? railPositions(view) : new Map();
-
-    resetLists();
-    const out = ROUTES[route.name](context(), route.param, route.query || {});
-    view.innerHTML = String(out.html);
-    document.title = out.title + " · WaveMusic";
-    hydrateArtwork(view);
-    markCachedImages(view);
-    restoreRails(view, rails);
-    syncRails(view);
-    const now = player.store.get();
-    syncTrackStates(view, { currentId: now.current, status: now.status });
-    updateNav(route.name);
-    if (search) search.onRender(route);
-    if (route.unknown) toast("That page does not exist, so here is Listen.");
-
-    if (keep) {
-      window.scrollTo(0, scroll);
-      const again = key && view.querySelector(key);
-      if (again) again.focus({ preventScroll: true });
-      // the focused control disappeared, so land on the page heading
-      else if (key) (view.querySelector("[data-focus-target]") || view).focus({ preventScroll: true });
-    } else if (options.isNew) {
-      view.classList.remove("view-enter");
-      void view.offsetWidth;
-      view.classList.add("view-enter");
-      window.scrollTo(0, 0);
-      if (!options.initial) {
-        const target = (options.focus && view.querySelector(options.focus)) || view.querySelector("[data-focus-target]") || view;
-        target.focus({ preventScroll: true });
-      }
-    } else if (options.focus) {
-      // same page with a new query, such as a reset search
-      const target = view.querySelector(options.focus);
-      if (target) target.focus({ preventScroll: true });
-    }
+    if (options.isNew && !options.initial) ui.closeSheet({ restoreFocus: false });
+    if (options.isNew && !options.initial && !options.refresh) morphTo(view, (travelling) => renderPage(route, options, travelling));
+    else renderPage(route, options, false);
   }
 });
+
+// travelling is true when the clicked cover is moving to its place on the new page
+function renderPage(route, options, travelling) {
+  const keep = options.refresh || options.preserveFocus;
+  const key = keep ? focusKey(document.activeElement) : null;
+  const scroll = window.scrollY;
+  const rails = keep ? railPositions(view) : new Map();
+
+  resetLists();
+  const out = ROUTES[route.name](context(), route.param, route.query || {});
+  view.innerHTML = String(out.html);
+  document.title = out.title + " · WaveMusic";
+  hydrateArtwork(view);
+  markCachedImages(view);
+  restoreRails(view, rails);
+  syncRails(view);
+  const now = player.store.get();
+  syncTrackStates(view, { currentId: now.current, status: now.status });
+  updateNav(route.name);
+  if (search) search.onRender(route);
+  if (route.unknown) toast("That page does not exist, so here is Listen.");
+
+  if (keep) {
+    window.scrollTo(0, scroll);
+    const again = key && view.querySelector(key);
+    if (again) again.focus({ preventScroll: true });
+    // the focused control disappeared, so land on the page heading
+    else if (key) (view.querySelector("[data-focus-target]") || view).focus({ preventScroll: true });
+  } else if (options.isNew) {
+    view.classList.toggle("is-travelling", travelling);
+    view.classList.remove("view-enter");
+    void view.offsetWidth;
+    view.classList.add("view-enter");
+    window.scrollTo(0, 0);
+    if (!options.initial) {
+      const target = (options.focus && view.querySelector(options.focus)) || view.querySelector("[data-focus-target]") || view;
+      target.focus({ preventScroll: true });
+    }
+  } else if (options.focus) {
+    // same page with a new query, such as a reset search
+    const target = view.querySelector(options.focus);
+    if (target) target.focus({ preventScroll: true });
+  }
+}
 
 function updateNav(name) {
   const group = NAV_GROUP[name] || "";
@@ -217,6 +224,7 @@ catalogueStore.subscribe((next, prev) => {
 
 watchImages(document);
 watchRails(view);
+watchMorph(view);
 markCachedImages(document);
 wireMenu();
 wireDialog();
@@ -229,6 +237,7 @@ wireKeyboard({
     else router.go("#search");
   },
   onQueue: () => ui.openSheet(),
+  onRoom: () => ui.toggleRoom(),
   onEscape() {
     const menu = document.getElementById("menu");
     if (!menu.hidden) return closeMenu(true);

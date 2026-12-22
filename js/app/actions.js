@@ -169,6 +169,7 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
       toast("Cleared the upcoming tracks.");
     },
     "open-deck": () => ui.openSheet(),
+    "toggle-room": () => ui.toggleRoom(),
     "close-deck": () => ui.closeSheet(),
     "close-deck-link": () => ui.closeSheet({ restoreFocus: false }),
     "new-playlist": () => dialogs.newPlaylist(),

@@ -10,6 +10,7 @@ export const SHORTCUTS = [
   ["S", "Shuffle on or off"],
   ["R", "Cycle repeat: off, all, one"],
   ["Q", "Open the player and queue"],
+  ["F", "Open or leave the listening room"],
   ["/", "Search"],
   ["?", "Show these shortcuts"],
   ["Esc", "Close menus, dialogs and the player sheet"]
@@ -34,7 +35,7 @@ function ownsKey(el, event) {
   return false;
 }
 
-export function wireKeyboard({ player, onShortcuts, onSearch, onQueue, onEscape }) {
+export function wireKeyboard({ player, onShortcuts, onSearch, onQueue, onRoom, onEscape }) {
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     const active = document.activeElement;
@@ -57,6 +58,7 @@ export function wireKeyboard({ player, onShortcuts, onSearch, onQueue, onEscape 
     else if (key === "s" || key === "S") onShortcutToggle("shuffle");
     else if (key === "r" || key === "R") onShortcutToggle("repeat");
     else if (key === "q" || key === "Q") onQueue();
+    else if (key === "f" || key === "F") onRoom();
     else if (key === "/") onSearch();
     else if (key === "?") onShortcuts();
     else handled = false;

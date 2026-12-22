@@ -42,6 +42,9 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 - Remembers the queue, track, position, volume, shuffle and repeat. After a reload the session comes back paused, at the same position.
 - If a preview fails, the player says so, shows a toast and moves on to the next playable track. It stops after one full pass, so it never loops on broken tracks.
 - On tablets and phones the thin progress line on the mini player is also a seek bar.
+- The seek bar draws the preview's real waveform, measured in the browser once a preview plays. It is skipped when the browser asks to save data, and falls back to a plain bar.
+- The listening room (`F`) opens the player across the whole window, lit by the cover, with the light following the music's loudness.
+- On touch screens, swipe the cover to change track and pull the player down to close it.
 
 **Queue**
 - "Up next" list with play now, move up, move down and remove. Rows can also be dragged by their grip; moved rows slide into place.
@@ -121,6 +124,7 @@ wavemusic/
 │   ├── player/
 │   │   ├── audio-engine.js wraps the single <audio> element
 │   │   ├── queue.js        pure queue functions (shuffle, step, move, remove)
+│   │   ├── waveform.js     measures a preview's waveform and loudness from its audio
 │   │   ├── media-session.js lock screen and media key integration
 │   │   └── player.js       the player controller and its state
 │   ├── library/            likes, follows, playlists and history (pure functions plus a store)
@@ -269,6 +273,7 @@ Press `?` in the app to see this list.
 | S | Shuffle on or off |
 | R | Cycle repeat: off, all, one |
 | Q | Open the player and queue |
+| F | Open or leave the listening room |
 | / | Search |
 | ? | Show the shortcuts |
 | Esc | Close menus, dialogs and the player sheet |

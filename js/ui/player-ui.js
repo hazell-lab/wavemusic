@@ -5,13 +5,24 @@
 import { $, html, raw, setText, prefersReducedMotion } from "../core/dom.js";
 import { formatTime, plural } from "../core/format.js";
 import { getSong, artistName, albumTitle, getArtist, paletteFor, CHART } from "../data/catalogue.js";
-import { artworkFor } from "../data/apple.js";
+import { artworkFor, previewFor } from "../data/apple.js";
 import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
 import { popLike, gripHandle } from "./track-list.js";
 import { upNext } from "../player/queue.js";
+import { knownWaveform, loadWaveform, levelAt } from "../player/waveform.js";
+import { createWave } from "./wave.js";
+import { canMorph } from "./morph.js";
+import { wirePullToClose, wireSwipe } from "./gestures.js";
 
 const SHEET_QUERY = "(max-width: 1099px)";
+
+const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+// how brightly the cover lights the room: a resting level, and what loud music adds
+// together they stay low enough for text to keep 4.5:1 over a pure white cover
+const GLOW_REST = 0.16;
+const GLOW_ADDS = 0.08;
 
 const STATUS_TEXT = {
   idle: "Idle",
@@ -32,6 +43,11 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     status: $("#deck-status .deck-status-text"),
     art: $("#deck-art"),
     artFrame: $("#deck-art-frame"),
+    record: $("#deck-record"),
+    glow: $("#deck-glow"),
+    head: $("#deck-head"),
+    room: $("#room-btn"),
+    wave: $("#wave"),
     title: $("#deck-title"),
     sub: $("#deck-sub"),
     tools: $("#deck-tools"),
@@ -66,10 +82,49 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   let frame = 0;
   let lastSecond = -1;
   let lastRatio = -1;
+  const wave = createWave(el.wave);
+  let shape = null;
+  let glow = GLOW_REST;
+  let glowTime = 0;
+  let artTurn = 0;
 
   // track info
 
-  function renderTrack(state) {
+  // direction is 1 when moving on through the queue, -1 when going back
+  function renderTrack(state, direction = 1) {
+    const changed = renderTrackInfo(state, direction);
+    if (changed) arriveText();
+    shape = knownWaveform(previewFor(state.current));
+    if (shape) wave.show(shape);
+    else wave.hide();
+  }
+
+  // the new name comes into focus as the new cover lands
+  function arriveText() {
+    if (prefersReducedMotion()) return;
+    [el.title, el.sub].forEach((node, i) => {
+      node.animate([{ opacity: 0, filter: "blur(6px)", transform: "translateY(6px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], {
+        duration: 320,
+        delay: i * 50,
+        easing: EASE_OUT,
+        fill: "backwards"
+      });
+    });
+  }
+
+  // measured only once a preview plays, so browsing never downloads audio
+  function requestWave(id) {
+    if (shape) return;
+    loadWaveform(previewFor(id)).then((found) => {
+      if (!found || player.store.get().current !== id) return;
+      shape = found;
+      wave.show(found);
+    });
+  }
+
+  // returns true when the deck now names a different song than before
+  function renderTrackInfo(state, direction) {
+    const was = el.title.textContent;
     const song = getSong(state.current);
     const has = !!song;
     el.tools.hidden = !has;
@@ -81,6 +136,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.mini.dataset.cued = cued ? "true" : "false";
     if (cued) {
       setText(el.title, cued.title);
+      setGlow(cued.cover);
       el.sub.textContent = artistName(cued) + ". Number one on the chart, ready when you press play.";
       setArt(el.art, artworkFor(cued.cover, 600) || DEFAULT_COVER, "Cover of " + albumTitle(cued) + ", cued");
       setArt(el.miniArt, artworkFor(cued.cover, 120) || DEFAULT_COVER, "");
@@ -88,7 +144,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       setText(el.miniArtist, "Cued. Tap play to start");
       el.miniOpen.setAttribute("aria-label", "Open player: " + cued.title + " is cued");
       el.deck.style.setProperty("--tint", paletteFor(cued.cover)[0]);
-      return;
+      return false;
     }
     if (!song) {
       setText(el.title, "Nothing playing");
@@ -99,7 +155,8 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       setText(el.miniArtist, "Tap play to start the chart");
       el.miniOpen.setAttribute("aria-label", "Open player");
       el.deck.style.removeProperty("--tint");
-      return;
+      setGlow("");
+      return false;
     }
     const artist = getArtist(song.artist);
     setText(el.title, song.title);
@@ -110,7 +167,8 @@ export function createPlayerUI({ player, library, isUnavailable }) {
           ? html`<a href="#album/${song.album}" data-action="close-deck-link">${albumTitle(song)}</a>`
           : html`<span>Single, ${String(song.year)}</span>`}`
     );
-    setArt(el.art, artworkFor(song.cover, 600) || DEFAULT_COVER, "Cover of " + albumTitle(song) + " by " + artistName(song));
+    setArt(el.art, artworkFor(song.cover, 600) || DEFAULT_COVER, "Cover of " + albumTitle(song) + " by " + artistName(song), direction);
+    setGlow(song.cover);
     setArt(el.miniArt, artworkFor(song.cover, 120) || DEFAULT_COVER, "");
     setText(el.miniTitle, song.title);
     setText(el.miniArtist, artistName(song));
@@ -118,19 +176,69 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.deck.style.setProperty("--tint", paletteFor(song.cover)[0]);
     el.like.dataset.id = String(song.id);
     syncLike();
+    return was !== song.title;
   }
 
-  function setArt(img, src, alt) {
+  function setArt(img, src, alt, direction = 1) {
     if (img.getAttribute("src") === src) {
       img.alt = alt;
       return;
     }
-    // a short crossfade between covers, skipped for reduced motion
-    if (img === el.art && !prefersReducedMotion() && img.classList.contains("is-loaded")) {
-      img.classList.remove("is-loaded");
-    }
+    if (img === el.art && !prefersReducedMotion() && img.classList.contains("is-loaded")) changeRecord(direction);
     img.alt = alt;
     img.src = src;
+  }
+
+  // one sleeve leaves the way the queue moves and the next follows it in, then
+  // its record slides out. the old cover waits until the new one has loaded
+  function changeRecord(direction) {
+    const turn = ++artTurn;
+    el.artFrame.querySelectorAll(".deck-art-out").forEach((old) => old.remove());
+    const out = el.art.cloneNode();
+    out.removeAttribute("id");
+    out.alt = "";
+    out.setAttribute("aria-hidden", "true");
+    out.classList.add("deck-art-out");
+    el.artFrame.append(out);
+    el.art.style.transform = "";
+    el.art.classList.remove("is-loaded");
+
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      if (turn !== artTurn) return;
+      const away = (sign) => "translateX(" + sign * direction * 18 + "%)";
+      out.animate({ transform: away(-1), opacity: 0 }, { duration: 240, easing: EASE_OUT, fill: "forwards" }).finished.then(
+        () => out.remove(),
+        () => out.remove()
+      );
+      el.art.animate([{ transform: away(1), opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: EASE_OUT });
+      el.record.animate([{ transform: "translateX(-34%)" }, { transform: "none" }], { duration: 520, delay: 160, easing: EASE_OUT, fill: "backwards" });
+    };
+    el.art.addEventListener("load", go, { once: true });
+    // a cover that never loads must not leave the old one in place
+    setTimeout(go, 1500);
+  }
+
+  // the cover, blurred, as the light in the room. the old light fades under the new
+  function setGlow(cover) {
+    const src = cover ? artworkFor(cover, 120) : "";
+    const lit = el.glow.lastElementChild;
+    if ((lit ? lit.getAttribute("src") : "") === src) return;
+    if (!src) {
+      el.glow.replaceChildren();
+      return;
+    }
+    const next = document.createElement("img");
+    next.alt = "";
+    next.src = src;
+    next.addEventListener("load", () => {
+      setTimeout(() => {
+        while (next.isConnected && next.previousElementSibling) next.previousElementSibling.remove();
+      }, 900);
+    });
+    el.glow.append(next);
   }
 
   let likeShownFor = 0;
@@ -162,7 +270,11 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     if (status === "error") {
       el.error.innerHTML = String(html`${raw(icon("alert"))}<span>${state.error || "This preview is not available."}</span>`);
     }
-    if (status !== "playing") drawProgress(true);
+    if (status === "playing") requestWave(state.current);
+    else {
+      drawProgress(true);
+      setGlowLevel(GLOW_REST);
+    }
     loop();
   }
 
@@ -249,6 +361,22 @@ export function createPlayerUI({ player, library, isUnavailable }) {
 
   // progress
 
+  function setGlowLevel(level) {
+    glow = level;
+    el.glow.style.opacity = level.toFixed(3);
+  }
+
+  // the light follows the measured loudness: quick to rise, slow to fall
+  function drawGlow() {
+    if (!shape || el.glow.offsetParent === null || prefersReducedMotion()) return;
+    const now = performance.now();
+    const elapsed = Math.min(100, now - glowTime);
+    glowTime = now;
+    const target = GLOW_REST + GLOW_ADDS * levelAt(shape, player.currentTime);
+    // eased by time, not by frame, so it moves the same on any screen
+    setGlowLevel(glow + (target - glow) * (1 - Math.exp(-elapsed / (target > glow ? 90 : 280))));
+  }
+
   function drawProgress(force = false) {
     const duration = player.duration;
     const time = player.currentTime;
@@ -257,7 +385,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     if (!seeking && (force || Math.abs(ratio - lastRatio) > 0.0005)) {
       lastRatio = ratio;
       el.seek.value = String(Math.round(ratio * 1000));
-      el.seek.style.setProperty("--fill", ratio * 100 + "%");
+      el.wave.style.setProperty("--fill", ratio * 100 + "%");
       el.miniProgress.style.transform = "scaleX(" + ratio + ")";
       el.miniSeek.value = el.seek.value;
     }
@@ -278,6 +406,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     if (player.store.get().status !== "playing" || document.hidden) return;
     const tick = () => {
       drawProgress();
+      drawGlow();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -290,7 +419,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     range.addEventListener("input", () => {
       seeking = true;
       const ratio = Number(range.value) / 1000;
-      el.seek.style.setProperty("--fill", ratio * 100 + "%");
+      el.wave.style.setProperty("--fill", ratio * 100 + "%");
       el.miniProgress.style.transform = "scaleX(" + ratio + ")";
       setText(el.current, formatTime(ratio * player.duration));
       setText(el.miniTime, player.duration ? formatTime(ratio * player.duration) + " / " + formatTime(player.duration) : "");
@@ -328,7 +457,54 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     requestAnimationFrame(() => el.deck.querySelector(".deck-close").focus());
   }
 
+  // the listening room: on wide screens the deck opens up to fill the window.
+  // on small ones the sheet already does
+
+  const inRoom = () => el.deck.classList.contains("is-room");
+
+  function setRoom(on) {
+    el.deck.classList.toggle("is-room", on);
+    document.body.classList.toggle("sheet-open", on);
+    setInert(on);
+    if (on) {
+      el.deck.setAttribute("role", "dialog");
+      el.deck.setAttribute("aria-modal", "true");
+    } else {
+      el.deck.removeAttribute("role");
+      el.deck.removeAttribute("aria-modal");
+    }
+    el.room.setAttribute("aria-label", on ? "Leave the listening room" : "Open the listening room");
+    el.room.title = on ? "Leave the listening room (F or Esc)" : "Listening room (F)";
+  }
+
+  function toggleRoom() {
+    if (isSheet()) {
+      if (!closeSheet()) openSheet();
+      return;
+    }
+    const on = !inRoom();
+    const change = () => {
+      setRoom(on);
+      el.room.focus({ preventScroll: true });
+    };
+    if (!canMorph()) {
+      change();
+      return;
+    }
+    // the cover travels between its place in the column and in the room
+    const root = document.documentElement;
+    root.classList.add("is-changing-room");
+    const transition = document.startViewTransition(change);
+    transition.ready.catch(() => {});
+    transition.finished.finally(() => root.classList.remove("is-changing-room"));
+  }
+
   function closeSheet({ restoreFocus = true } = {}) {
+    if (inRoom()) {
+      if (restoreFocus) toggleRoom();
+      else setRoom(false);
+      return true;
+    }
     if (!el.deck.classList.contains("is-open")) return false;
     el.deck.classList.remove("is-open");
     el.deck.removeAttribute("role");
@@ -348,7 +524,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
 
   // on wide screens the deck is a normal column, so drop sheet state
   sheetMedia.addEventListener("change", () => {
-    if (!isSheet()) closeSheet({ restoreFocus: false });
+    closeSheet({ restoreFocus: false });
     syncDeckVisibility();
   });
 
@@ -357,6 +533,20 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.deck.inert = isSheet() && !el.deck.classList.contains("is-open");
   }
   syncDeckVisibility();
+
+  wirePullToClose({
+    sheet: el.deck,
+    handle: el.head,
+    isOpen: () => el.deck.classList.contains("is-open"),
+    onClose: () => closeSheet()
+  });
+  wireSwipe({
+    frame: el.artFrame,
+    cover: el.art,
+    when: () => !!player.store.get().current,
+    onNext: () => player.next(),
+    onPrevious: () => player.previous()
+  });
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) player.savePosition();
@@ -368,7 +558,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
 
   function render(state, prev) {
     const cueChanged = !!prev && isCued(state) !== isCued(prev);
-    if (!prev || state.current !== prev.current || cueChanged) renderTrack(state);
+    if (!prev || state.current !== prev.current || cueChanged) renderTrack(state, prev && state.queue.index < prev.queue.index ? -1 : 1);
     if (!prev || state.status !== prev.status || state.error !== prev.error || cueChanged) renderStatus(state);
     if (!prev || state.shuffle !== prev.shuffle || state.repeat !== prev.repeat) renderModes(state);
     if (!prev || state.volume !== prev.volume || state.muted !== prev.muted) renderVolume(state);
@@ -382,7 +572,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   return {
     openSheet,
     closeSheet,
-    isSheet,
+    toggleRoom,
     syncLike,
     refresh() {
       const state = player.store.get();

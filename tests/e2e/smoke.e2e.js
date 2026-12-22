@@ -268,6 +268,58 @@ test("rails step with their buttons, and the library leads with your music", { s
   assert.ok(await page.eval(`document.querySelectorAll("#rail-lib-recent .tile").length >= 1`));
 });
 
+test("the seek bar shows the preview's waveform once it has played", { skip }, async () => {
+  await click(".deck [data-play-button]");
+  await page.waitFor(`document.getElementById("wave").classList.contains("has-wave")`, { what: "the waveform" });
+  assert.equal(await page.eval(`document.querySelector(".wave-played path").getAttribute("d").split("M").length - 1`), 72);
+  assert.ok(await page.eval(`!document.querySelector(".wave-played path").getAttribute("d").includes("NaN")`));
+  await click(".deck [data-play-button]");
+});
+
+test("the listening room opens, holds focus and closes with escape", { skip }, async () => {
+  const key = async (name, code) => {
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: name, code, text: name.length === 1 ? name : undefined });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code });
+  };
+  await key("f", "KeyF");
+  await page.waitFor(`document.getElementById("deck").classList.contains("is-room") && document.activeElement.id === "room-btn"`, { what: "the room" });
+  assert.equal(await page.eval(`document.getElementById("deck").getAttribute("aria-modal")`), "true");
+  assert.equal(await page.eval(`document.getElementById("shell").inert`), true);
+  assert.ok(await page.eval(`(() => { const r = document.getElementById("deck").getBoundingClientRect(); return r.left === 0 && r.width >= innerWidth - 20; })()`), "it fills the window");
+  await sleep(600);
+  await key("Escape", "Escape");
+  await page.waitFor(`!document.getElementById("deck").classList.contains("is-room")`, { what: "the room to close" });
+  assert.equal(await page.eval(`document.getElementById("shell").inert`), false);
+  await sleep(600);
+});
+
+test("a cover opens its page, and a newer page wins if two are opened at once", { skip }, async () => {
+  await page.hash("#home");
+  await page.waitFor(`document.querySelector("#rail-albums .tile-link")`, { what: "the albums rail" });
+  const href = await page.eval(`document.querySelector("#rail-albums .tile-link").getAttribute("href")`);
+  await click("#rail-albums .tile-link");
+  await page.waitFor(`location.hash === ${JSON.stringify(href)} && document.querySelector(".hero-title")`, { what: "the album page" });
+  assert.ok(await page.eval(`document.activeElement.classList.contains("hero-title")`), "focus lands on the heading");
+
+  await page.hash("#home");
+  await page.waitFor(`document.querySelector("#rail-albums .tile-link")`, { what: "the albums rail again" });
+  await click("#rail-albums .tile-link");
+  await page.hash("#library");
+  await sleep(700);
+  assert.equal(await page.eval(`document.title`), "Library · WaveMusic");
+});
+
+test("with reduced motion the player changes at once", { skip }, async () => {
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await click("#room-btn");
+  assert.ok(await page.eval(`document.getElementById("deck").classList.contains("is-room")`), "no transition to wait for");
+  await click('.deck [data-action="next"]');
+  assert.equal(await page.eval(`document.querySelectorAll("#deck-art-frame img").length`), 1);
+  assert.equal(await page.eval(`getComputedStyle(document.getElementById("deck-record")).animationName`), "none");
+  await click("#room-btn");
+  await page.send("Emulation.setEmulatedMedia", { features: [] });
+});
+
 test("on a phone the main button clears the player bars", { skip }, async () => {
   await page.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
   await page.hash("#home");
@@ -280,6 +332,31 @@ test("on a phone the main button clears the player bars", { skip }, async () => 
   })()`);
   assert.ok(box.cta < box.mini, "the button ends at " + box.cta + ", above the mini player at " + box.mini);
   assert.ok(box.scroll <= box.width, "no sideways scrolling");
+});
+
+test("on a phone the cover swipes to the next track and the sheet pulls down to close", { skip }, async () => {
+  await page.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  const swipe = async (selector, dx, dy) => {
+    const at = await page.eval(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await page.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    for (let i = 1; i <= 5; i++) {
+      await page.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: at.x + (dx * i) / 5, y: at.y + (dy * i) / 5 }] });
+      await sleep(16);
+    }
+    await page.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await click("#mini-open");
+  await page.waitFor(`document.getElementById("deck").classList.contains("is-open")`, { what: "the sheet" });
+  await sleep(600);
+  const before = await page.eval(`document.getElementById("deck-title").textContent`);
+  await swipe("#deck-art-frame", -140, 0);
+  await page.waitFor(`document.getElementById("deck-title").textContent !== ${JSON.stringify(before)}`, { what: "the next track" });
+  // a small pull springs back, a long one closes
+  await swipe("#deck-head", 0, 15);
+  assert.ok(await page.eval(`document.getElementById("deck").classList.contains("is-open")`));
+  await swipe("#deck-head", 0, 260);
+  await page.waitFor(`!document.getElementById("deck").classList.contains("is-open")`, { what: "the sheet to close" });
+  assert.equal(await page.eval(`document.getElementById("deck").style.transform`), "");
 });
 
 test("no errors reached the console", { skip }, () => {
