@@ -301,7 +301,7 @@
   color: var(--paper-3);
 }
 
-.track-album:hover {
+a.track-album:hover {
   color: var(--paper);
   text-decoration: underline;
   text-decoration-color: var(--signal);
@@ -1709,5 +1709,26 @@
   .genres {
     grid-template-columns: 1fr 1fr;
     gap: var(--space-5) var(--space-4);
+  }
+}
+
+/* high contrast mode: the chosen filter and the playing song stay marked */
+@media (forced-colors: active) {
+  .segment input:checked + span,
+  .segmented-type .segment input:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .segmented-type .segment span {
+    padding-inline: 8px;
+    border-color: Canvas;
+  }
+
+  .eq i {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

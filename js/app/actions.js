@@ -40,8 +40,11 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
         run: () => {
           library.insertTrackAt(playlistId, pos, removed);
           announce("Put " + songName(songId) + " back.");
-          // the undo button has gone, so focus the restored row instead
+          // the undo button has gone, so focus the restored row instead, unless
+          // another page has been opened since
           requestAnimationFrame(() => {
+            const route = router.current;
+            if (!route || route.name !== "mine" || route.param !== playlistId) return;
             const row = view.querySelector('.track[data-pos="' + pos + '"] .track-main');
             if (row) row.focus();
           });

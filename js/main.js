@@ -14,7 +14,7 @@ import { resetLists, syncTrackStates, syncUnavailable, syncLikeButtons } from ".
 import { syncRails, watchRails, railPositions, restoreRails } from "./ui/rails.js";
 import { watchMorph, morphTo } from "./ui/morph.js";
 import { createPlayerUI } from "./ui/player-ui.js";
-import { toast, announce, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
+import { toast, announce, undoLast, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
 import { wireKeyboard, createShortcutSetting } from "./ui/keyboard.js";
 import * as home from "./views/home.js";
 import * as browse from "./views/browse.js";
@@ -105,8 +105,26 @@ function focusKey(el) {
     .filter((k) => el.dataset[k] !== undefined)
     .map((k) => "[data-" + k + '="' + CSS.escape(el.dataset[k]) + '"]');
   if (parts.length) return parts.join("");
-  if (el.getAttribute("href")) return 'a[href="' + CSS.escape(el.getAttribute("href")) + '"]';
+  if (el.getAttribute("href")) {
+    // one page can link to the same place twice, so say which part of it
+    const list = el.closest("ol[data-list]");
+    const part = list ? 'ol[data-list="' + CSS.escape(list.dataset.list) + '"] ' : el.closest("[id]") !== view ? "#" + CSS.escape(el.closest("[id]").id) + " " : "";
+    return part + 'a[href="' + CSS.escape(el.getAttribute("href")) + '"]';
+  }
   return null;
+}
+
+// when a row has gone, such as a song that was just unliked, the same button on
+// the row that took its place is the nearest thing to where focus was
+function rowSpot(el) {
+  const row = el && view.contains(el) && el.closest(".track[data-pos]");
+  if (!row || !el.dataset.action) return null;
+  const list = row.closest("ol[data-list]").dataset.list;
+  return () => {
+    const rows = view.querySelectorAll('ol[data-list="' + CSS.escape(list) + '"] .track');
+    const next = rows[Math.min(Number(row.dataset.pos), rows.length - 1)];
+    return next ? next.querySelector('[data-action="' + CSS.escape(el.dataset.action) + '"]') : null;
+  };
 }
 
 function markCachedImages(root) {
@@ -143,6 +161,7 @@ const router = createRouter({
 function renderPage(route, options, travelling, back) {
   const keep = options.refresh || options.preserveFocus;
   const key = keep ? focusKey(document.activeElement) : null;
+  const nearby = keep ? rowSpot(document.activeElement) : null;
   const scroll = window.scrollY;
   const rails = keep ? railPositions(view) : new Map(options.isNew && back ? back.rails : []);
 
@@ -162,7 +181,7 @@ function renderPage(route, options, travelling, back) {
 
   if (keep) {
     window.scrollTo(0, scroll);
-    const again = key && view.querySelector(key);
+    const again = key && (view.querySelector(key) || (nearby && nearby()));
     if (again) again.focus({ preventScroll: true });
     // the focused control disappeared, so land on the page heading
     else if (key) (view.querySelector("[data-focus-target]") || view).focus({ preventScroll: true });
@@ -253,6 +272,7 @@ wireKeyboard({
   },
   onQueue: () => ui.openSheet(),
   onRoom: () => ui.toggleRoom(),
+  onUndo: undoLast,
   onEscape() {
     const menu = document.getElementById("menu");
     if (!menu.hidden) return closeMenu(true);

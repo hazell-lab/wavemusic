@@ -268,6 +268,9 @@
   z-index: var(--z-menu);
   min-width: 220px;
   max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: var(--ink-2);
   border: 1px solid var(--rule-strong);
@@ -555,6 +558,18 @@
   background: rgba(12, 11, 10, 0.08);
 }
 
+.toast-action kbd {
+  margin-left: 8px;
+  border-color: rgba(12, 11, 10, 0.3);
+  color: inherit;
+}
+
+@media (hover: none) {
+  .toast-action kbd {
+    display: none;
+  }
+}
+
 .toast-action:hover {
   background: rgba(12, 11, 10, 0.16);
 }
@@ -699,5 +714,61 @@
   .shortcuts div {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+}
+
+/* short screens: a phone on its side, or any screen at high zoom. the page links
+   move into the masthead, which scrolls away, and only a slim player stays put */
+@media (max-width: 1099px) and (max-height: 500px) {
+  :root {
+    --mini-h: 56px;
+    --tabbar-h: 0px;
+  }
+
+  html {
+    scroll-padding-top: 16px;
+  }
+
+  .masthead {
+    position: static;
+    height: 52px;
+    gap: var(--space-4);
+  }
+
+  .primary-nav {
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  .primary-nav a {
+    padding: 15px 0;
+  }
+
+  .tabbar {
+    display: none;
+  }
+}
+
+@media (max-width: 479px) and (max-height: 500px) {
+  .wordmark-text {
+    display: none;
+  }
+}
+
+/* high contrast mode: marks drawn only as a background get a system colour */
+@media (forced-colors: active) {
+  .primary-nav a::after,
+  .tabbar a::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .primary-nav a::after {
+    height: 4px;
+  }
+
+  .menu-item:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

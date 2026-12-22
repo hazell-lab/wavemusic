@@ -221,6 +221,14 @@ test("a playlist can be created, a row removed and the removal undone", { skip }
   await click(".toast-action");
   await page.waitFor(`document.querySelectorAll('[data-list="mine"] .track').length === 2`, { what: "undo to bring the row back" });
   await savedWhen(`lib.playlists.find((p) => p.id === "${playlist.id}").tracks.length === 2`, "the restored row to be saved");
+
+  // the same with the keyboard, from wherever focus is
+  await click('[data-list="mine"] .track[data-pos="0"] .track-more');
+  await clickText("#menu [role=menuitem]", "Remove from this playlist");
+  await page.waitFor(`document.querySelectorAll('[data-list="mine"] .track').length === 1`, { what: "the row to go again" });
+  await page.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 });
+  await page.waitFor(`document.querySelectorAll('[data-list="mine"] .track').length === 2`, { what: "ctrl+z to bring the row back" });
+  await page.waitFor(`document.activeElement.closest('.track[data-pos="0"]')`, { what: "focus on the restored row" });
 });
 
 test("the library survives a reload, and the playlist can be deleted", { skip }, async () => {
@@ -286,6 +294,7 @@ test("the seek bar shows the preview's waveform once it has played", { skip }, a
   await click(".deck [data-play-button]");
 });
 
+const TAB = { type: "rawKeyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 };
 const KEY_CODES = { ArrowRight: 39, ArrowLeft: 37, PageUp: 33, Escape: 27, f: 70 };
 const key = async (name, code) => {
   const event = { key: name, code, windowsVirtualKeyCode: KEY_CODES[name] };
@@ -371,6 +380,83 @@ test("back and a reload return to the same spot on the page", { skip }, async ()
   await page.reload();
   await page.waitFor(`document.getElementById("rail-singles") && ${near}`, { what: "the spot after a reload" });
   await page.waitFor(`document.documentElement.dataset.catalogue === "ready"`, { what: "the catalogue" });
+});
+
+test("unliking a song keeps focus in the list, and a single links to its own page", { skip }, async () => {
+  const likes = `#view ol[data-list="liked"] [data-action="like"]`;
+  await page.hash("#home");
+  await page.waitFor(`document.querySelector('ol[data-list="chart"]')`, { what: "the chart" });
+  await page.eval(`[...document.querySelectorAll('ol[data-list="chart"] [data-action="like"]')].slice(0, 3).forEach((b) => b.click())`);
+  await page.hash("#liked");
+  await page.waitFor(`document.querySelectorAll('${likes}').length === 3`, { what: "three liked songs" });
+  const single = await page.eval(`document.querySelector('#view .track-album[href] .sr-only')?.closest("a").getAttribute("href")`);
+  assert.match(single, /^#album\//);
+  for (const left of [2, 1]) {
+    await page.eval(`(() => { const b = document.querySelectorAll('${likes}'); const last = b[b.length - 1]; last.focus(); last.click(); return true; })()`);
+    await page.waitFor(`document.querySelectorAll('${likes}').length === ${left}`, { what: "the row to go" });
+    assert.ok(await page.eval(`document.activeElement.matches('${likes}')`), "focus is on the nearest row");
+  }
+  await page.eval(`document.querySelector('${likes}').click()`);
+  await page.waitFor(`!document.querySelector('ol[data-list="liked"]')`, { what: "the empty page" });
+});
+
+test("in high contrast the chosen filter looks different from the rest", { skip }, async () => {
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
+  await page.hash("#search");
+  await page.waitFor(`document.querySelector(".segmented-genre")`, { what: "the filters" });
+  const same = await page.eval(`["type", "genre"].filter((name) => {
+    const look = (on) => getComputedStyle(document.querySelector('input[name="' + name + '"]' + (on ? ":checked" : ":not(:checked)") + " + span")).backgroundColor;
+    return look(true) === look(false);
+  })`);
+  assert.deepEqual(same, []);
+  await page.send("Emulation.setEmulatedMedia", { features: [] });
+  await page.hash("#home");
+});
+
+test("zoomed in or on a phone, the bars never cover what has keyboard focus", { skip }, async () => {
+  for (const [width, height, least] of [[375, 812, 600], [320, 256, 190], [640, 450, 380]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+    await page.hash("#home");
+    await page.eval(`(() => { window.scrollTo(0, 0); document.querySelector('ol[data-list="chart"] .track-main').focus(); return true; })()`);
+    const seen = `(() => {
+      const shown = (s) => { const e = document.querySelector(s); return e && getComputedStyle(e).position !== "static" && getComputedStyle(e).display !== "none" ? e.getBoundingClientRect() : null; };
+      const top = Math.max(0, shown(".masthead")?.bottom || 0);
+      const bottom = shown(".mini").top;
+      const box = document.activeElement.getBoundingClientRect();
+      return { room: bottom - top, clear: box.bottom <= bottom + 1 && box.bottom > top };
+    })()`;
+    for (let i = 0; i < 24; i++) {
+      await page.send("Input.dispatchKeyEvent", TAB);
+      await sleep(20);
+      const { room, clear } = await page.eval(seen);
+      assert.ok(room >= least, `${width}x${height} leaves ${room}px for the page`);
+      assert.ok(clear, `stop ${i} is in view at ${width}x${height}`);
+    }
+  }
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+});
+
+test("covers in the queue scroll behind the pinned up next heading", { skip }, async () => {
+  await click('[data-list="chart"] .track-main');
+  await page.waitFor(`document.querySelectorAll("#queue-list .queue-art").length > 5`, { what: "a long queue" });
+  const covered = await page.eval(`(() => {
+    const list = document.querySelector(".up-next");
+    const head = document.querySelector(".up-next-head");
+    const seen = [];
+    for (let y = 0; y <= 240; y += 8) {
+      list.scrollTop = y;
+      const box = head.getBoundingClientRect();
+      for (let x = box.left + 4; x < box.right; x += 16) {
+        const top = document.elementFromPoint(x, box.top + box.height / 2);
+        if (top && !head.contains(top)) seen.push(y + ": " + (top.className || top.tagName));
+      }
+    }
+    const moved = list.scrollTop;
+    list.scrollTop = 0;
+    return { moved, seen: seen.slice(0, 5) };
+  })()`);
+  assert.ok(covered.moved > 100, "the queue scrolled");
+  assert.deepEqual(covered.seen, []);
 });
 
 test("with reduced motion the player changes at once", { skip }, async () => {

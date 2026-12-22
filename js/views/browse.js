@@ -183,7 +183,7 @@ export function render(ctx, genreId = "", query = {}) {
         ${genre ? html`<p class="page-sub">${plural(C.songsOfGenre(genre.genre).length, "song")}, ${plural(C.ARTISTS.filter((a) => a.genre === genre.genre).length, "artist")}</p>` : ""}
       </header>
 
-      <form class="browse-form" role="search" data-action="submit-search" id="browse-form">
+      <form class="browse-form" role="search" aria-label="Browse the catalogue" data-action="submit-search" id="browse-form">
         <label class="sr-only" for="search-input">Search songs, artists, albums and collections</label>
         <div class="browse-input">
           ${ico("search")}

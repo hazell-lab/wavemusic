@@ -90,7 +90,7 @@ export function renderAlbum(ctx, id) {
           ${ids.length > 1 ? playButton(ids, item.title, { label: "Shuffle", shuffle: true, primary: false }) : ""}
           ${addAllButton(ids)}${shareButton}`
       })}
-      ${trackList({ id: "album", ids, source: item.title, variant: album ? "album" : "default", ctx: ctx.track })}
+      ${trackList({ id: "album", ids, source: item.title, variant: album ? "album" : "default", here: id, ctx: ctx.track })}
       ${linerNotes(item, artist, songs, genre)}
       ${moreFromArtist(artist.id, id)}
       ${sameGenre(genre, id)}`

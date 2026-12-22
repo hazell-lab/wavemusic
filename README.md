@@ -280,6 +280,7 @@ Press `?` in the app to see this list.
 | Q | Open the player and queue |
 | F | Open or leave the listening room |
 | / | Search |
+| Ctrl + Z | Undo a removal, for 30 seconds |
 | ? | Show the shortcuts |
 | Esc | Close menus, dialogs and the player sheet |
 

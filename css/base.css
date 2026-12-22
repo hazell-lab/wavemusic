@@ -130,7 +130,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: 88px;
+  /* a control reached with the keyboard stops clear of the fixed bars */
+  scroll-padding-block: 88px calc(var(--mini-h) + var(--tabbar-h) + 16px);
   background: var(--ink-0);
 }
 
@@ -538,6 +539,9 @@ kbd {
 
 .art {
   position: relative;
+  /* the layers inside a cover stay inside it, so a cover never slides over a
+     pinned heading */
+  isolation: isolate;
   display: block;
   aspect-ratio: 1;
   overflow: hidden;

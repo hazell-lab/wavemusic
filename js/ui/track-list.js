@@ -19,11 +19,12 @@ export const getList = (id) => lists.get(id) || null;
 //   variant    "default" | "chart" | "album"
 //   playlistId set for a user playlist so rows can be removed or moved
 //   note(id, i) optional small text per row, e.g. "added 2 days ago"
+//   here       cover id of the page itself, so a row does not link to its own page
 //   ctx        { isLiked, currentId, status, isUnavailable }
-export function trackList({ id, ids, source, variant = "default", playlistId = null, note = null, ctx, label }) {
+export function trackList({ id, ids, source, variant = "default", playlistId = null, note = null, here = null, ctx, label }) {
   lists.set(id, { ids: ids.slice(), source, playlistId });
   const reorder = !!playlistId && ids.length > 1;
-  const rows = ids.map((songId, pos) => trackRow({ listId: id, songId, pos, variant, note, ctx, reorder })).join("");
+  const rows = ids.map((songId, pos) => trackRow({ listId: id, songId, pos, variant, note, here, ctx, reorder })).join("");
   return html`<ol class="tracks tracks-${variant}${reorder ? " tracks-reorder" : ""}" data-list="${id}" aria-label="${label || source}">${raw(rows)}</ol>`;
 }
 
@@ -32,7 +33,7 @@ export function trackList({ id, ids, source, variant = "default", playlistId = n
 export const gripHandle = (title) =>
   html`<span class="drag-handle" aria-hidden="true" title="Drag to move ${title}">${raw(icon("grip"))}</span>`;
 
-function trackRow({ listId, songId, pos, variant, note, ctx, reorder = false }) {
+function trackRow({ listId, songId, pos, variant, note, here, ctx, reorder = false }) {
   const song = getSong(songId);
   if (!song) return "";
   const isCurrent = ctx.currentId === song.id;
@@ -41,7 +42,9 @@ function trackRow({ listId, songId, pos, variant, note, ctx, reorder = false }) 
   const liked = ctx.isLiked(song.id);
   const artist = artistName(song);
   const number = variant === "chart" ? pad2(pos + 1) : String(pos + 1);
-  const albumHref = song.album ? "#album/" + song.album : "#artist/" + song.artist;
+  // a single has its own page, and its link says which single it is
+  const record = song.album ? albumTitle(song) : html`Single<span class="sr-only">, ${song.title}</span>`;
+  const album = here === song.cover ? html`<span class="track-album">${record}</span>` : html`<a class="track-album" href="#album/${song.album || song.cover}">${record}</a>`;
   const extra = note ? note(song.id, pos) : "";
   // outside the chart itself, chart songs carry their place, in words as well as number
   const rank = variant === "chart" ? 0 : chartRank(song.id);
@@ -62,7 +65,7 @@ function trackRow({ listId, songId, pos, variant, note, ctx, reorder = false }) 
       </span>
       <span class="sr-only track-state">${isCurrent ? (playing ? ", now playing" : ", paused") : ""}${unavailable ? ", preview unavailable" : ""}</span>
     </button>
-    ${variant === "album" ? "" : html`<a class="track-album" href="${albumHref}">${song.album ? albumTitle(song) : "Single"}</a>`}
+    ${variant === "album" ? "" : album}
     ${extra ? html`<span class="track-note">${extra}</span>` : ""}
     <span class="track-time" title="Full song length; WaveMusic plays a 30-second preview"><span class="sr-only">Full length </span>${song.length}</span>
     <button class="icon-btn like-btn${liked ? " is-on" : ""}" type="button" data-action="like" data-id="${song.id}"

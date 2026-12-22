@@ -11,6 +11,22 @@ let toastTimer = null;
 let toastHeld = false;
 let toastWired = false;
 
+// the action also answers to ctrl+z, because a toast is a long way from the
+// keyboard's place on the page and does not stay for long
+const UNDO_FOR = 30000;
+const UNDO_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘Z" : "Ctrl+Z";
+let undo = null;
+
+export function undoLast() {
+  if (!undo || performance.now() > undo.until) return false;
+  const { run } = undo;
+  undo = null;
+  toastHeld = false;
+  document.getElementById("toast").classList.remove("is-visible");
+  run();
+  return true;
+}
+
 function hideToastLater(el, wait) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
@@ -36,6 +52,7 @@ export function toast(message, { action = null } = {}) {
   wireToast(el);
   el.textContent = "";
   toastHeld = false;
+  undo = action ? { run: action.run, until: performance.now() + UNDO_FOR } : null;
   // fresh nodes make screen readers announce repeated messages
   requestAnimationFrame(() => {
     const text = document.createElement("span");
@@ -46,17 +63,21 @@ export function toast(message, { action = null } = {}) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "toast-action";
-      btn.textContent = action.label;
+      btn.setAttribute("aria-keyshortcuts", "Control+Z Meta+Z");
+      const key = document.createElement("kbd");
+      key.textContent = UNDO_KEY;
+      btn.append(action.label + " ", key);
       btn.addEventListener("click", () => {
         el.classList.remove("is-visible");
         toastHeld = false;
+        undo = null;
         action.run();
       }, { once: true });
       el.append(btn);
     }
     el.classList.add("is-visible");
   });
-  hideToastLater(el, action ? 6500 : 3200);
+  hideToastLater(el, action ? 10000 : 3200);
 }
 
 // polite announcements that are not shown on screen
@@ -162,7 +183,8 @@ export function wireMenu() {
     }
   });
   window.addEventListener("resize", () => closeMenu(false));
-  document.addEventListener("scroll", () => closeMenu(false), { capture: true, passive: true });
+  // the page moving away closes the menu, but the menu itself may scroll
+  document.addEventListener("scroll", (event) => event.target !== menu && closeMenu(false), { capture: true, passive: true });
 }
 
 // modal dialog built on <dialog>, which traps focus and handles escape
