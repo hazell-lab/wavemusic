@@ -344,6 +344,10 @@ export function createPlayer({
     get duration() {
       return engine.duration;
     },
+    // the whole preview has been downloaded
+    get loaded() {
+      return engine.loaded;
+    },
     setVolume(value) {
       const volume = Math.max(0, Math.min(1, Number(value) || 0));
       store.set({ volume, muted: volume === 0 ? store.get().muted : false });

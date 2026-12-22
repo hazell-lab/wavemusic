@@ -62,6 +62,10 @@ export class FakeAudio extends EventTarget {
     this.fire("loadedmetadata");
     this.fire("durationchange");
   }
+  // pretend these parts of the file arrived, as [start, end] pairs
+  buffer(...parts) {
+    this.buffered = { length: parts.length, start: (i) => parts[i][0], end: (i) => parts[i][1] };
+  }
   finish() {
     this.currentTime = this.duration;
     this.paused = true;

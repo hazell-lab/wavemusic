@@ -46,8 +46,8 @@ export function levelAt(wave, time) {
   return wave.levels[Math.floor(time * LEVELS_PER_SECOND)] || 0;
 }
 
-// drawing the bars can download the preview a second time, so it is not worth
-// it on a slow connection or when the listener asked to save data
+// a browser that does not share its cache with the player downloads the preview
+// a second time for the bars, so slow connections and data saving are spared
 export const isFrugal = (connection) => !!connection && (!!connection.saveData || /2g|3g/.test(connection.effectiveType || ""));
 
 async function decode(buffer) {

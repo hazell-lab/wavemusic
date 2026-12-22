@@ -96,6 +96,27 @@ test("volume is clamped and mute is passed through", () => {
   assert.equal(audio.muted, true);
 });
 
+test("a preview counts as loaded only when all of it is there in one piece", async () => {
+  const { audio, engine } = setup();
+  audio.buffer([0, 30]);
+  assert.equal(engine.loaded, false);
+  await engine.load("a.m4a", { autoplay: true });
+  assert.equal(engine.loaded, false);
+  audio.metadata(30);
+  assert.equal(engine.loaded, true);
+  audio.buffer([0, 12]);
+  assert.equal(engine.loaded, false);
+  // seeking ahead leaves a gap behind
+  audio.buffer([0, 5], [24, 30]);
+  assert.equal(engine.loaded, false);
+  audio.buffer([24, 30]);
+  assert.equal(engine.loaded, false);
+  audio.buffer([0, 29.9]);
+  assert.equal(engine.loaded, true);
+  engine.unload();
+  assert.equal(engine.loaded, false);
+});
+
 test("destroy removes listeners", async () => {
   const { audio, engine, log } = setup();
   await engine.load("a.m4a", { autoplay: true });

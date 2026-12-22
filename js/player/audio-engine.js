@@ -4,6 +4,9 @@
 //
 // status: idle | loading | playing | paused | ended | error
 
+// buffered times are estimates, so the ends may be off by a little
+const EDGE = 0.25;
+
 const ERROR_TEXT = {
   1: "Playback was stopped before the preview loaded.",
   2: "A network error stopped the preview.",
@@ -74,6 +77,14 @@ export function createAudioEngine(audio, handlers = {}) {
   function duration() {
     const d = audio.duration;
     return Number.isFinite(d) && d > 0 ? d : 0;
+  }
+
+  // true once the browser holds the whole file, in one piece from the start
+  function isLoaded() {
+    const parts = audio.buffered;
+    const d = duration();
+    if (!hasSource() || !d || !parts || parts.length !== 1) return false;
+    return parts.start(0) <= EDGE && parts.end(0) >= d - EDGE;
   }
 
   // load a new source. autoplay starts it once it can play.
@@ -183,6 +194,9 @@ export function createAudioEngine(audio, handlers = {}) {
     },
     get duration() {
       return duration();
+    },
+    get loaded() {
+      return isLoaded();
     },
     destroy() {
       listeners.abort();

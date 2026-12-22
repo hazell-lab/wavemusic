@@ -88,6 +88,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   let lastRatio = -1;
   const wave = createWave(el.wave);
   let shape = null;
+  let measured = null; // the song whose preview was last read
   let glow = GLOW_REST;
   let glowTime = 0;
   let artTurn = 0;
@@ -116,9 +117,12 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     });
   }
 
-  // measured only once a preview plays, so browsing never downloads audio
-  function requestWave(id) {
-    if (shape) return;
+  // read once per song, and only when the player holds the whole preview: the
+  // browser then answers from its cache instead of downloading it again
+  function requestWave() {
+    const id = player.store.get().current;
+    if (shape || measured === id || !player.loaded) return;
+    measured = id;
     loadWaveform(previewFor(id)).then((found) => {
       if (!found || player.store.get().current !== id) return;
       shape = found;
@@ -285,8 +289,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     if (status === "error") {
       el.error.innerHTML = String(html`${raw(icon("alert"))}<span>${state.error || "This preview is not available."}</span>`);
     }
-    if (status === "playing") requestWave(state.current);
-    else {
+    if (status !== "playing") {
       drawProgress(true);
       setGlowLevel(GLOW_REST);
     }
@@ -420,6 +423,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     frame = 0;
     if (player.store.get().status !== "playing" || document.hidden) return;
     const tick = () => {
+      requestWave();
       drawProgress();
       drawGlow();
       frame = requestAnimationFrame(tick);
