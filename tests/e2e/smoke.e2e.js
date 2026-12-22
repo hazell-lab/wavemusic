@@ -418,6 +418,65 @@ test("a built-in record opened first gets its full album link once apple answers
   await page.waitFor(`[...document.querySelectorAll(".hero-actions a")].some((a) => a.textContent.includes("Full album"))`, { what: "the full album link on a first visit" });
 });
 
+test("needle drop plays a short piece, scores ten answers and leaves the player alone", { skip }, async () => {
+  const status = (value) => page.waitFor(`document.getElementById("needle").dataset.status === "${value}"`, { what: "the game to be " + value });
+  const key = (k, code) => page.eval(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${k}", code: "${code}", bubbles: true, cancelable: true })); true`);
+  const deck = `document.getElementById("deck").dataset.status + " " + document.getElementById("deck-title").textContent`;
+
+  await page.hash("#home");
+  await click('[data-list="chart"] .track-main');
+  await page.waitFor(`document.getElementById("audio").currentTime > 0.2`, { what: "the player to play" });
+  await page.hash("#needle");
+  await click('[data-crate="chart"]');
+  await status("playing");
+  const kept = await page.eval(deck);
+  assert.match(kept, /^paused /, "the player pauses for the game");
+  await status("paused");
+  assert.equal(await page.eval(`document.querySelectorAll(".needle-choice").length`), 4);
+  assert.equal(await page.eval(`document.activeElement.id`), "needle-title");
+  await click("#needle-more");
+  assert.match(await page.eval(`document.querySelector(".needle-note").textContent`), /worth 3 points/);
+
+  // the first answer by keyboard, the rest by clicking
+  await key("1", "Digit1");
+  let score = 0;
+  for (let song = 1; song <= 10; song++) {
+    if (song > 1) await click("#needle-choice-" + (1 + (song % 4)));
+    const wrong = await page.eval(`document.querySelectorAll(".needle-choice.is-wrong").length`);
+    assert.equal(await page.eval(`document.querySelectorAll(".needle-choice.is-right").length`), 1);
+    score += wrong ? 0 : song === 1 ? 3 : 4;
+    assert.equal(await page.eval(`parseInt(document.querySelector(".needle-total").textContent, 10)`), score);
+    assert.equal(await page.eval(`document.activeElement.id`), "needle-next");
+    if (song === 1) await status("playing");
+    await click("#needle-next");
+  }
+  assert.equal(await page.eval(`document.getElementById("needle-title").textContent`), score + " out of 40");
+  assert.equal(await page.eval(`document.querySelectorAll("#needle-after .track").length`), 10);
+  assert.equal(await page.eval(`(JSON.parse(localStorage.getItem("wavemusic.needle.v1")) || { chart: 0 }).chart`), score);
+  assert.equal(await page.eval(deck), kept, "the queue is where it was left");
+
+  // starting the player stops the game, and a page left mid-game is kept
+  await click('[data-action="needle-start"]');
+  await status("playing");
+  await click(".deck [data-play-button]");
+  await status("paused");
+  await page.waitFor(`document.getElementById("deck").dataset.status === "playing"`, { what: "the player to play again" });
+  await click(".deck [data-play-button]");
+  await page.hash("#library");
+  await page.hash("#needle");
+  assert.equal(await page.eval(`document.querySelector(".needle-panel .kicker").textContent`), "Song 1 of 10");
+});
+
+test("on a short phone the next song button is clear of the player", { skip }, async () => {
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+  await page.hash("#needle");
+  await click("#needle-choice-1");
+  await page.waitFor(`document.getElementById("needle-next").getBoundingClientRect().bottom <= document.querySelector(".mini-play").getBoundingClientRect().top`, { what: "the button above the player" });
+  await click("#needle-next");
+  await page.waitFor(`document.getElementById("needle-title").getBoundingClientRect().top > 60`, { what: "the next question in view" });
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+});
+
 test("when apple music does not answer, the built-in results stay and it can be tried again", { skip }, async () => {
   appleDown = true;
   await page.hash("#search?q=weekn");
@@ -636,7 +695,7 @@ test("messages replace each other, the search hint fits and words in a row never
   }).length`);
   assert.equal(faded, 0);
 
-  for (const [width, height] of [[720, 900], [820, 900], [844, 390], [1100, 800], [1200, 800], [1850, 980], [2560, 1300], [1440, 900]]) {
+  for (const [width, height] of [[720, 900], [780, 900], [820, 900], [844, 390], [900, 900], [1100, 800], [1140, 800], [1170, 800], [1200, 800], [1260, 800], [1850, 980], [2560, 1300], [1440, 900]]) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await sleep(100);
     const spare = await page.eval(`(() => {

@@ -22,10 +22,13 @@ import * as browse from "./views/browse.js";
 import { renderLibrary, renderLiked, renderRecent, renderMine } from "./views/library.js";
 import { renderAlbum, renderArtist, renderCollection } from "./views/detail.js";
 import { renderAppleAlbum, renderAppleArtist } from "./views/apple.js";
+import { renderNeedle } from "./views/needle.js";
 import { appleIdOf, createApplePages } from "./data/apple-pages.js";
 import { createDialogs } from "./app/dialogs.js";
 import { createActions } from "./app/actions.js";
 import { wireSearch } from "./app/search-wiring.js";
+import { wireNeedle } from "./app/needle-wiring.js";
+import { share } from "./app/shared.js";
 import { createBanner } from "./app/banner.js";
 import { createPlaces } from "./app/places.js";
 import { registerOffline } from "./app/offline.js";
@@ -78,6 +81,7 @@ const ui = createPlayerUI({ player, library, isUnavailable });
 
 const ROUTES = {
   home: (ctx) => home.render(ctx),
+  needle: () => renderNeedle(),
   search: (ctx, param, query) => browse.render(ctx, "", query),
   category: (ctx, param, query) => browse.render(ctx, param, query),
   library: (ctx) => renderLibrary(ctx),
@@ -109,7 +113,7 @@ const wantPage = (route, options) => {
   if (route.name === "album" || route.name === "artist") applePages.want(route.name, route.param, options);
 };
 
-const NAV_GROUP = { home: "home", search: "search", category: "search", library: "library", liked: "library", recent: "library", mine: "library" };
+const NAV_GROUP = { home: "home", needle: "needle", search: "search", category: "search", library: "library", liked: "library", recent: "library", mine: "library" };
 
 function context() {
   const state = player.store.get();
@@ -161,6 +165,7 @@ function markCachedImages(root) {
 }
 
 let search = null;
+let needle = null;
 
 const places = createPlaces({ history: window.history, session: window.sessionStorage });
 const firstPlace = places.start();
@@ -204,6 +209,7 @@ function renderPage(route, options, travelling, back) {
   syncTrackStates(view, { currentId: now.current, status: now.status });
   updateNav(route.name);
   if (search) search.onRender(route);
+  if (needle) needle.onRender(route);
   wantPage(route);
   if (route.unknown) toast("That page does not exist, so here is Listen.");
 
@@ -242,9 +248,10 @@ function updateNav(name) {
 // app modules
 
 search = wireSearch({ view, router, context, markCachedImages });
+needle = wireNeedle({ player, library, storage, context, markCachedImages, share });
 const shortcutSetting = createShortcutSetting(storage);
 const dialogs = createDialogs({ library, router, shortcutSetting });
-createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage: () => wantPage(router.current, { again: true }) });
+createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage: () => wantPage(router.current, { again: true }), needle });
 const renderBanner = createBanner(document.getElementById("catalogue-banner"));
 
 // store subscriptions
@@ -310,6 +317,7 @@ wireKeyboard({
   onQueue: () => ui.openSheet(),
   onRoom: () => ui.toggleRoom(),
   onUndo: undoLast,
+  onGame: needle.onKey,
   onEscape() {
     const menu = document.getElementById("menu");
     if (!menu.hidden) return closeMenu(true);

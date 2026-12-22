@@ -8,9 +8,9 @@ import { getList } from "../ui/track-list.js";
 import { toast, announce, openMenu } from "../ui/overlays.js";
 import { wireReorder } from "../ui/reorder.js";
 import { scrollRail } from "../ui/rails.js";
-import { idsFrom, songName } from "./shared.js";
+import { idsFrom, songName, share } from "./shared.js";
 
-export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage }) {
+export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage, needle }) {
   function playFromList(listId, pos) {
     const list = getList(listId);
     if (!list) return;
@@ -82,21 +82,6 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
     return items;
   }
 
-  async function share() {
-    const url = location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: document.title, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      toast("Link copied to the clipboard.");
-    } catch (err) {
-      if (err && err.name === "AbortError") return;
-      toast("Could not share automatically. Copy the address bar instead.");
-    }
-  }
-
   // focus a queue control again after the queue re-rendered
   function refocusQueue(selector) {
     requestAnimationFrame(() => {
@@ -106,6 +91,7 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
   }
 
   const ACTIONS = {
+    ...needle.actions,
     "play-ids": (el) => {
       const ids = idsFrom(el);
       if (ids.length) player.playList(ids, 0, el.dataset.source || "WaveMusic", el.dataset.shuffle ? { shuffle: true } : {});

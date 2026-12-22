@@ -1,0 +1,444 @@
+/* needle drop, the guessing game, and its band on the listen page */
+
+.needle {
+  display: grid;
+  grid-template-columns: minmax(220px, 5fr) minmax(0, 6fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+
+.needle-deck {
+  position: relative;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+
+/* a white label: the blank pressing djs get before anyone knows the name */
+.needle-record {
+  --hero-tint: var(--paper);
+  inset: 5%;
+  width: auto;
+}
+
+.needle[data-status="playing"] .needle-record {
+  animation-play-state: running;
+}
+
+.needle-label {
+  position: absolute;
+  inset: 31%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink-0);
+  font: 700 clamp(22px, 4vw, 44px)/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.needle-label::after {
+  content: "";
+  position: absolute;
+  inset: 46%;
+  border-radius: 50%;
+  background: var(--ink-0);
+}
+
+/* a number leaves no room for the hole, so only a cover gets one */
+.needle-label:not(:has(.art))::after {
+  display: none;
+}
+
+.needle-label .art {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* the ring has one arc for each amount that can be heard */
+.needle-ring,
+.needle-arm {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.needle-ring {
+  transform: rotate(-90deg);
+}
+
+.needle-ring circle {
+  fill: none;
+  stroke-width: 3;
+  stroke: var(--ink-3);
+  transition: stroke var(--medium);
+}
+
+.needle-ring .needle-arc.is-open {
+  stroke: var(--paper-4);
+}
+
+.needle-ring .needle-heard {
+  stroke: var(--signal);
+}
+
+.needle-arm {
+  z-index: calc(var(--z-base) + 1);
+  pointer-events: none;
+}
+
+.needle-arm g {
+  transform-origin: 186px 20px;
+  transform: rotate(-27deg);
+  transition: transform 420ms var(--ease-travel);
+}
+
+.needle[data-status="playing"] .needle-arm g {
+  transform: none;
+}
+
+.needle-arm path {
+  fill: none;
+  stroke: var(--paper-2);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.needle-arm .needle-head {
+  stroke: var(--paper);
+  stroke-width: 9;
+}
+
+.needle-arm circle {
+  fill: var(--ink-3);
+  stroke: var(--paper-2);
+  stroke-width: 2;
+}
+
+.needle-score {
+  margin-top: var(--space-4);
+}
+
+.needle-total {
+  margin-top: var(--space-3);
+  font: 600 var(--display-s)/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.needle-tally {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 48px;
+}
+
+.needle-tally li {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink-4);
+  transition: height var(--medium) var(--ease-out);
+}
+
+.needle-tally .is-right {
+  height: calc(var(--points) * 25%);
+  background: var(--signal);
+}
+
+.needle-tally .is-wrong {
+  background: var(--alert);
+}
+
+.needle-tally .is-now {
+  outline: 1px solid var(--paper-3);
+  outline-offset: 2px;
+}
+
+.needle-title {
+  margin-top: var(--space-1);
+  font: 600 var(--display-m)/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.needle-title:focus {
+  outline: none;
+}
+
+.needle-title-end {
+  font-size: var(--display-l);
+  letter-spacing: -0.028em;
+}
+
+.needle-intro {
+  max-width: 52ch;
+  margin-top: var(--space-3);
+  color: var(--paper-2);
+}
+
+.needle-silent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--paper-2);
+}
+
+.needle-silent .text-btn {
+  color: var(--paper);
+  font-size: var(--text-md);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.needle-crates {
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.needle-crate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.needle-crate-title {
+  grid-column: 1;
+  font: 600 20px/1.2 var(--font-display);
+}
+
+.needle-crate-text {
+  grid-column: 1;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--paper-3);
+}
+
+.needle-crate .ico {
+  grid-area: 1 / 3 / span 2;
+  color: var(--signal);
+}
+
+.needle-best {
+  grid-area: 1 / 2 / span 2;
+  font-size: var(--text-sm);
+  color: var(--paper-2);
+}
+
+.needle-crate[aria-disabled="true"],
+.needle-crate.is-locked .needle-crate-title {
+  color: var(--paper-3);
+}
+
+.needle-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.needle-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  text-align: left;
+  transition: background-color var(--fast), border-color var(--fast);
+}
+
+.needle-key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-3);
+}
+
+.needle-choice-text {
+  min-width: 0;
+}
+
+.needle-choice-title,
+.needle-choice-artist {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.needle-choice-title {
+  font-weight: 600;
+}
+
+.needle-choice-artist {
+  font-size: var(--text-sm);
+  color: var(--paper-3);
+}
+
+/* an answered question is read, not faded */
+.needle-choice[aria-disabled="true"] {
+  opacity: 1;
+  cursor: default;
+  border-color: var(--rule);
+}
+
+.needle-choice[aria-disabled="true"]:not(.is-right, .is-wrong) .needle-choice-title {
+  color: var(--paper-3);
+}
+
+.needle-choice.is-right {
+  border-color: var(--signal);
+  background: color-mix(in oklab, var(--signal) 14%, transparent);
+}
+
+.needle-choice.is-right .needle-key {
+  color: var(--signal);
+}
+
+.needle-choice.is-right .needle-choice-artist {
+  color: var(--paper-2);
+}
+
+.needle-choice.is-wrong {
+  border-color: var(--alert);
+}
+
+.needle-choice.is-wrong .needle-key {
+  color: var(--alert);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .needle-choice[aria-disabled="false"]:hover {
+    border-color: var(--paper-3);
+    background: var(--raise-1);
+  }
+
+  .needle-crate[aria-disabled="false"]:hover {
+    background: var(--raise-1);
+  }
+}
+
+.needle-note {
+  overflow: hidden;
+  margin-top: var(--space-4);
+  text-overflow: ellipsis;
+  color: var(--paper-2);
+}
+
+.needle-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.needle-tools .icon-btn {
+  width: var(--tap);
+  height: var(--tap);
+}
+
+/* the way in, on the listen page */
+
+.needle-band {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  align-items: center;
+  margin-top: var(--space-7);
+  padding: var(--space-5) 0;
+  border-block: 1px solid var(--rule);
+}
+
+.needle-band-art {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.needle-band-art .needle-record {
+  inset: 0;
+}
+
+.needle-band-text {
+  max-width: 52ch;
+  margin-top: var(--space-2);
+  color: var(--paper-2);
+}
+
+/* phone: the record and the score share a row, so the answers stay in reach */
+@media (max-width: 719px) {
+  .page-head:has(+ .needle) {
+    margin-bottom: var(--space-4);
+  }
+
+  .page-head:has(+ .needle) .page-title {
+    font-size: 28px;
+  }
+
+  .needle {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .needle-choices {
+    margin-top: var(--space-3);
+  }
+
+  .needle-choice {
+    min-height: 54px;
+    padding-block: 4px;
+    line-height: 1.35;
+  }
+
+  .needle-note {
+    margin-top: var(--space-3);
+  }
+
+  .needle-side {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  .needle-score {
+    margin-top: 0;
+  }
+
+  .needle-tally {
+    gap: 4px;
+    height: 36px;
+  }
+
+  .needle-label {
+    font-size: 20px;
+  }
+
+  .needle-tools .btn {
+    flex: 1 1 auto;
+    padding: 0 12px;
+  }
+
+  .needle-band {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .needle-band .btn {
+    grid-column: 1 / -1;
+  }
+}

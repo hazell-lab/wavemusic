@@ -12,6 +12,7 @@ export const SHORTCUTS = [
   ["Q", "Open the player and queue"],
   ["F", "Open or leave the listening room"],
   ["/", "Search"],
+  ["1 to 4", "Pick an answer in Needle Drop"],
   ["Ctrl + Z", "Undo a removal, for 30 seconds"],
   ["?", "Show these shortcuts"],
   ["Esc", "Close menus, dialogs and the player sheet"]
@@ -56,7 +57,7 @@ function ownsKey(el, event) {
   return false;
 }
 
-export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, onRoom, onUndo, onEscape }) {
+export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, onRoom, onUndo, onEscape, onGame }) {
   document.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z") {
       // text fields keep their own undo
@@ -73,6 +74,11 @@ export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, 
     if (!setting.on && isCharacter(event)) return;
     if (isTyping(active) || ownsKey(active, event)) return;
     if (document.getElementById("dialog").open) return;
+
+    if (onGame(event)) {
+      event.preventDefault();
+      return;
+    }
 
     const key = event.key;
     let handled = true;

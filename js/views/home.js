@@ -4,6 +4,7 @@ import { html } from "../core/dom.js";
 import { CHART, ALBUMS, SINGLES, COLLECTIONS, ARTISTS, getSong, getArtist, albumTitle, paletteFor } from "../data/catalogue.js";
 import { coverArt, collectionArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
+import { whiteLabel } from "./needle.js";
 import { sectionHead, playButton, albumTile, singleTile, collectionTile, artistIndex, ico, record, rail, railButtons } from "./parts.js";
 
 function dateline(now = new Date()) {
@@ -27,6 +28,15 @@ function feature() {
     </div>
   </section>`;
 }
+
+const needleBand = html`<section class="needle-band" aria-labelledby="home-needle">
+    <span class="needle-band-art" aria-hidden="true">${whiteLabel}</span>
+    <div>
+      <h2 class="section-title" id="home-needle">Name it in two seconds</h2>
+      <p class="needle-band-text">Needle Drop plays you a sliver of a song. The less you hear before you name it, the more you score.</p>
+    </div>
+    <a class="btn" href="#needle">${ico("needle")}<span>Play Needle Drop</span></a>
+  </section>`;
 
 function recent(ctx) {
   const seen = new Set();
@@ -71,6 +81,7 @@ export function render(ctx) {
 
       ${feature()}
       ${recent(ctx)}
+      ${needleBand}
 
       <section class="section" aria-labelledby="home-chart">
         ${sectionHead("The Chart", {

@@ -75,6 +75,11 @@ The design is led by artwork and set out like a magazine: large titles, reading 
 - Albums end with short sleeve notes: artist, release year, genre, running time and where its songs sit on the chart.
 - Clear states when there is nothing to show yet, no results (with a reset button), the catalogue is still loading, or it failed to load (with a retry button).
 
+**Needle Drop**
+- A guessing game: hear two seconds of a song and pick it from four. You can ask for 4, 8 or 15 seconds, for fewer points. A round is ten songs.
+- Play with every built-in song, The Chart, or your own likes once you have ten. Your best score with each is saved in this browser.
+- It has its own sound, so the queue and your place in a song are left alone. Keys 1 to 4 answer, and Space replays.
+
 **Pages**
 - Listen (home): the number 1 song, "pick up where you left off", The Chart (top 20), albums, singles, collections, mixes and an index of artists.
 - Album, single, artist, collection, mix, genre, Library, Liked songs, Recently played and your own playlists.
@@ -116,6 +121,7 @@ wavemusic/
 │   ├── app/
 │   │   ├── actions.js      every click action, the track menu and drag to reorder
 │   │   ├── dialogs.js      playlist name, playlist picker, confirm and shortcuts dialogs
+│   │   ├── needle-wiring.js runs Needle Drop: joins its rules, sound and page
 │   │   ├── search-wiring.js keeps the search fields, the address and the results in step
 │   │   ├── banner.js       the catalogue loading, error and saved-previews banner
 │   │   ├── places.js       returns to the same spot on back, forward and reload
@@ -134,6 +140,7 @@ wavemusic/
 │   │   ├── waveform.js     measures a preview's waveform and loudness from its audio
 │   │   ├── media-session.js lock screen and media key integration
 │   │   └── player.js       the player controller and its state
+│   ├── game/               the rules of Needle Drop, and its own short-piece player
 │   ├── library/            likes, follows, playlists and history (pure functions plus a store)
 │   ├── search/             accent-insensitive search of the built-in songs, and the search of Apple Music
 │   ├── ui/                 player ui, track lists, drag to reorder, menus and dialogs, icons, artwork, keyboard
@@ -207,7 +214,7 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-92 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+100 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
@@ -218,6 +225,7 @@ npm test
 | `search.test.js` | accent and case folding, ranking, genre and decade filters, empty queries, decade counts, "songs like this", and checks that every song points at a real album, artist and genre |
 | `apple-search.test.js` | reading Apple's search answers, waiting for a pause in typing, trying again after a failure, and saving found songs |
 | `apple-pages.test.js` | reading Apple's albums and artists, track order, missing and failed pages, and looking each page up once |
+| `needle.test.js` | Needle Drop's choices, points and rounds, swapping a song that will not play, and stopping the sound on time |
 | `router.test.js` | reading and writing routes with a query, broken escapes |
 | `places.test.js` | going back, going forward and reloading return to where a page was left |
 | `waveform.test.js` | measuring loudness, silence, fetching a preview once, and failing or slow connections giving a plain bar |
