@@ -24,6 +24,9 @@ const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
 const GLOW_REST = 0.16;
 const GLOW_ADDS = 0.08;
 
+// seconds the arrow and page keys move the seek bar
+const KEY_STEPS = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
+
 const STATUS_TEXT = {
   idle: "Idle",
   loading: "Loading",
@@ -416,12 +419,21 @@ export function createPlayerUI({ player, library, isUnavailable }) {
 
   // the deck's seek bar and the mini player's thin one behave the same
   [el.seek, el.miniSeek].forEach((range) => {
+    // the range has 1000 steps so dragging is smooth, which is far too fine for keys
+    range.addEventListener("keydown", (event) => {
+      const step = KEY_STEPS[event.key];
+      if (!step || !player.duration || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      player.seek(Math.min(player.duration, Math.max(0, player.currentTime + step)));
+      drawProgress(true);
+    });
     range.addEventListener("input", () => {
       seeking = true;
       const ratio = Number(range.value) / 1000;
       el.wave.style.setProperty("--fill", ratio * 100 + "%");
       el.miniProgress.style.transform = "scaleX(" + ratio + ")";
       setText(el.current, formatTime(ratio * player.duration));
+      range.setAttribute("aria-valuetext", formatTime(ratio * player.duration) + " of " + formatTime(player.duration));
       setText(el.miniTime, player.duration ? formatTime(ratio * player.duration) + " / " + formatTime(player.duration) : "");
     });
     range.addEventListener("change", () => {
@@ -451,7 +463,6 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.deck.classList.add("is-open");
     el.deck.inert = false;
     el.deck.setAttribute("role", "dialog");
-    el.deck.setAttribute("aria-modal", "true");
     setInert(true);
     document.body.classList.add("sheet-open");
     requestAnimationFrame(() => el.deck.querySelector(".deck-close").focus());
@@ -460,19 +471,15 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   // the listening room: on wide screens the deck opens up to fill the window.
   // on small ones the sheet already does
 
+  let roomReturn = null;
   const inRoom = () => el.deck.classList.contains("is-room");
 
   function setRoom(on) {
     el.deck.classList.toggle("is-room", on);
     document.body.classList.toggle("sheet-open", on);
     setInert(on);
-    if (on) {
-      el.deck.setAttribute("role", "dialog");
-      el.deck.setAttribute("aria-modal", "true");
-    } else {
-      el.deck.removeAttribute("role");
-      el.deck.removeAttribute("aria-modal");
-    }
+    if (on) el.deck.setAttribute("role", "dialog");
+    else el.deck.removeAttribute("role");
     el.room.setAttribute("aria-label", on ? "Leave the listening room" : "Open the listening room");
     el.room.title = on ? "Leave the listening room (F or Esc)" : "Listening room (F)";
   }
@@ -483,9 +490,12 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       return;
     }
     const on = !inRoom();
+    if (on) roomReturn = document.activeElement;
     const change = () => {
       setRoom(on);
-      el.room.focus({ preventScroll: true });
+      // leaving goes back to where the room was opened from, if that is still there
+      const back = !on && roomReturn && roomReturn !== document.body && roomReturn.isConnected ? roomReturn : el.room;
+      back.focus({ preventScroll: true });
     };
     if (!canMorph()) {
       change();
@@ -508,7 +518,6 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     if (!el.deck.classList.contains("is-open")) return false;
     el.deck.classList.remove("is-open");
     el.deck.removeAttribute("role");
-    el.deck.removeAttribute("aria-modal");
     setInert(false);
     syncDeckVisibility();
     document.body.classList.remove("sheet-open");
@@ -516,8 +525,11 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     return true;
   }
 
+  // everything behind the open player is inert, which is what makes it modal.
+  // aria-modal is left out on purpose: it can also hide the live regions, and
+  // then "now playing" and toasts are never read out
   function setInert(on) {
-    [el.shell, el.mini, document.querySelector(".tabbar")].forEach((node) => {
+    [el.shell, el.mini, document.querySelector(".tabbar"), document.querySelector(".skip-link")].forEach((node) => {
       if (node) node.inert = on;
     });
   }

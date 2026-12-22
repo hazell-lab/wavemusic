@@ -16,6 +16,26 @@ export const SHORTCUTS = [
   ["Esc", "Close menus, dialogs and the player sheet"]
 ];
 
+// letters and signs can be switched off, for people who use voice control or
+// press keys by accident. space, arrows and escape always work
+export function createShortcutSetting(storage) {
+  let on = storage.read("shortcuts.v1", true) !== false;
+  const show = () => (document.documentElement.dataset.shortcuts = on ? "on" : "off");
+  show();
+  return {
+    get on() {
+      return on;
+    },
+    set(next) {
+      on = next;
+      storage.write("shortcuts.v1", on);
+      show();
+    }
+  };
+}
+
+const isCharacter = (event) => event.key.length === 1 && event.code !== "Space";
+
 function isTyping(el) {
   if (!el) return false;
   if (el.isContentEditable) return true;
@@ -35,7 +55,7 @@ function ownsKey(el, event) {
   return false;
 }
 
-export function wireKeyboard({ player, onShortcuts, onSearch, onQueue, onRoom, onEscape }) {
+export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, onRoom, onEscape }) {
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
     const active = document.activeElement;
@@ -44,6 +64,7 @@ export function wireKeyboard({ player, onShortcuts, onSearch, onQueue, onRoom, o
       onEscape();
       return;
     }
+    if (!setting.on && isCharacter(event)) return;
     if (isTyping(active) || ownsKey(active, event)) return;
     if (document.getElementById("dialog").open) return;
 

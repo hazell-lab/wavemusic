@@ -9,7 +9,7 @@ import { SHORTCUTS } from "../ui/keyboard.js";
 import { mediaSessionSupported } from "../player/media-session.js";
 import { songName } from "./shared.js";
 
-export function createDialogs({ library, router }) {
+export function createDialogs({ library, router, shortcutSetting }) {
   function nameForm({ value = "", submitLabel, ignoreId = null, onSubmit }) {
     return {
       body: html`<form class="dialog-form" id="name-form" novalidate>
@@ -125,10 +125,16 @@ export function createDialogs({ library, router }) {
   function shortcuts() {
     openDialog({
       title: "Keyboard shortcuts",
-      body: html`<dl class="shortcuts">${SHORTCUTS.map(([keys, text]) => html`<div><dt><kbd>${keys}</kbd></dt><dd>${text}</dd></div>`)}</dl>
+      body: html`<label class="switch"><input type="checkbox" id="shortcuts-on"${shortcutSetting.on ? raw(" checked") : ""}>
+          <span>Use letter and symbol shortcuts</span></label>
+        <p class="dialog-text">Turn this off if voice control or stray key presses set them off. Space, the arrow keys and Esc always work.</p>
+        <dl class="shortcuts">${SHORTCUTS.map(([keys, text]) => html`<div><dt><kbd>${keys}</kbd></dt><dd>${text}</dd></div>`)}</dl>
         <p class="dialog-text">Shortcuts pause while you type in a text field.${
           mediaSessionSupported() ? " Your keyboard's media keys and the system media controls also work here." : ""
-        }</p>`
+        }</p>`,
+      onOpen(dialog) {
+        dialog.querySelector("#shortcuts-on").addEventListener("change", (event) => shortcutSetting.set(event.target.checked));
+      }
     });
   }
 

@@ -15,7 +15,7 @@ import { syncRails, watchRails, railPositions, restoreRails } from "./ui/rails.j
 import { watchMorph, morphTo } from "./ui/morph.js";
 import { createPlayerUI } from "./ui/player-ui.js";
 import { toast, announce, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
-import { wireKeyboard } from "./ui/keyboard.js";
+import { wireKeyboard, createShortcutSetting } from "./ui/keyboard.js";
 import * as home from "./views/home.js";
 import * as browse from "./views/browse.js";
 import { renderLibrary, renderLiked, renderRecent, renderMine } from "./views/library.js";
@@ -195,7 +195,8 @@ function updateNav(name) {
 // app modules
 
 search = wireSearch({ view, router, context, markCachedImages });
-const dialogs = createDialogs({ library, router });
+const shortcutSetting = createShortcutSetting(storage);
+const dialogs = createDialogs({ library, router, shortcutSetting });
 createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable });
 const renderBanner = createBanner(document.getElementById("catalogue-banner"));
 
@@ -243,6 +244,7 @@ wireMenu();
 wireDialog();
 wireKeyboard({
   player,
+  setting: shortcutSetting,
   onShortcuts: dialogs.shortcuts,
   onSearch() {
     const input = document.getElementById("search-input") || document.getElementById("top-search");

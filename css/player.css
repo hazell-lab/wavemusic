@@ -978,6 +978,11 @@
   .queue-item:focus-within .queue-tools {
     max-width: 120px;
   }
+
+  /* the outline of a focused button must not be cut off */
+  .queue-item:focus-within .queue-tools {
+    overflow: visible;
+  }
 }
 
 /* the listening room: the deck opened up to fill a wide window. the sleeve and
@@ -1115,7 +1120,9 @@
 
   .is-room .queue {
     min-height: 0;
-    padding-bottom: var(--space-5);
+    /* a focused row scrolls clear of the fade, and its outline has room at the sides */
+    padding: 4px 8px 56px 4px;
+    scroll-padding-block: 6px 56px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -1176,7 +1183,7 @@
 
 /* a phone on its side: cover on the left and every control beside it, so
    nothing needs a scroll except the queue below */
-@media (max-width: 1099px) and (orientation: landscape) and (max-height: 500px) {
+@media (min-width: 560px) and (max-width: 1099px) and (orientation: landscape) and (max-height: 500px) {
   .deck-head {
     height: 48px;
   }
@@ -1229,5 +1236,66 @@
     padding-inline: max(var(--gutter), env(safe-area-inset-left));
     border-left: 0;
     border-top: 1px solid var(--rule);
+  }
+}
+
+/* narrow players, which includes any screen at 400% zoom: the title gets the
+   whole width and its buttons move below it */
+@media (max-width: 359px), (min-width: 560px) and (max-width: 660px) and (orientation: landscape) and (max-height: 500px) {
+  .deck-meta {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "sub" "tools";
+  }
+
+  .deck-tools {
+    margin: 4px 0 0 -10px;
+  }
+}
+
+@media (max-width: 1099px) {
+  .deck .range {
+    --rail: var(--paper-3);
+  }
+}
+
+.is-room .range {
+  --rail: var(--paper-3);
+}
+
+/* high contrast mode: anything drawn only as a background gets a system colour */
+@media (forced-colors: active) {
+  .wave svg {
+    forced-color-adjust: none;
+  }
+
+  .deck .wave-rest {
+    fill: CanvasText;
+  }
+
+  .deck .wave-played {
+    fill: Highlight;
+  }
+
+  .ctl-play {
+    border: 2px solid ButtonText;
+  }
+
+  .deck .range {
+    --rail: CanvasText;
+  }
+
+  .led {
+    border: 1px solid CanvasText;
+  }
+
+  .deck[data-status="playing"] .led,
+  .mini-progress span,
+  .ctl-toggle[aria-pressed="true"]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .deck-glow {
+    display: none;
   }
 }

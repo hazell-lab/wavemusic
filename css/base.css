@@ -492,6 +492,7 @@ kbd {
 
 .range {
   --fill: 0%;
+  --rail: var(--paper-4);
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -508,13 +509,13 @@ kbd {
 .range::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--signal) var(--fill), var(--ink-4) var(--fill));
+  background: linear-gradient(to right, var(--signal) var(--fill), var(--rail) var(--fill));
 }
 
 .range::-moz-range-track {
   height: 3px;
   border-radius: 3px;
-  background: var(--ink-4);
+  background: var(--rail);
 }
 
 .range::-moz-range-progress {
@@ -704,6 +705,28 @@ kbd {
   text-transform: uppercase;
   color: var(--paper-3);
   vertical-align: 1px;
+}
+
+/* high contrast mode drops backgrounds, and a slider is drawn with nothing else,
+   so it is painted with the system's own colours instead */
+@media (forced-colors: active) {
+  .range {
+    --signal: Highlight;
+    --rail: CanvasText;
+    --paper: CanvasText;
+    --signal-hover: Highlight;
+    forced-color-adjust: none;
+    outline-color: Highlight;
+  }
+
+  .range::-webkit-slider-thumb {
+    background: CanvasText;
+    box-shadow: 0 0 0 3px Canvas;
+  }
+
+  .range::-moz-range-thumb {
+    background: CanvasText;
+  }
 }
 
 /* reduced motion: no movement, only instant state changes */

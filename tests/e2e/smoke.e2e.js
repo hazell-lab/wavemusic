@@ -75,20 +75,30 @@ async function fakeApple(p) {
     const url = request.url;
     let body = PNG;
     let type = "image/png";
+    let responseCode = 200;
+    const responseHeaders = [{ name: "Access-Control-Allow-Origin", value: "*" }];
     if (url.includes("itunes.apple.com")) {
       body = LOOKUP;
       type = "application/json";
     } else if (url.includes("/preview/")) {
       body = WAV;
       type = "audio/wav";
+      // like apple's servers, answer range requests: without them a browser cannot seek
+      const range = /bytes=(\d+)-(\d*)/.exec(request.headers.Range || request.headers.range || "");
+      responseHeaders.push({ name: "Accept-Ranges", value: "bytes" });
+      if (range) {
+        const from = Number(range[1]);
+        const to = range[2] ? Number(range[2]) : WAV.length - 1;
+        body = WAV.subarray(from, to + 1);
+        responseCode = 206;
+        responseHeaders.push({ name: "Content-Range", value: "bytes " + from + "-" + to + "/" + WAV.length });
+      }
     }
+    responseHeaders.push({ name: "Content-Type", value: type });
     p.send("Fetch.fulfillRequest", {
       requestId,
-      responseCode: 200,
-      responseHeaders: [
-        { name: "Content-Type", value: type },
-        { name: "Access-Control-Allow-Origin", value: "*" }
-      ],
+      responseCode,
+      responseHeaders,
       body: body.toString("base64")
     }).catch(() => {});
   });
@@ -276,20 +286,57 @@ test("the seek bar shows the preview's waveform once it has played", { skip }, a
   await click(".deck [data-play-button]");
 });
 
+const KEY_CODES = { ArrowRight: 39, ArrowLeft: 37, PageUp: 33, Escape: 27, f: 70 };
+const key = async (name, code) => {
+  const event = { key: name, code, windowsVirtualKeyCode: KEY_CODES[name] };
+  await page.send("Input.dispatchKeyEvent", { type: "keyDown", ...event, text: name.length === 1 ? name : undefined });
+  await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+};
+
+test("the seek bar moves by whole seconds with the keyboard and says so", { skip }, async () => {
+  await page.eval(`(() => { const a = document.getElementById("audio"); a.currentTime = 10; document.getElementById("seek-range").focus(); return true; })()`);
+  await sleep(200);
+  const time = () => page.eval(`document.getElementById("audio").currentTime`);
+  const from = await time();
+  await key("ArrowRight", "ArrowRight");
+  await key("ArrowRight", "ArrowRight");
+  assert.ok(Math.abs((await time()) - from - 2) < 0.1, "two presses move two seconds");
+  assert.match(await page.eval(`document.getElementById("seek-range").getAttribute("aria-valuetext")`), /^0:12 of/);
+  await key("PageUp", "PageUp");
+  assert.ok(Math.abs((await time()) - from - 7) < 0.1, "page up moves five");
+});
+
+test("letter shortcuts can be switched off, and stay off after a reload", { skip }, async () => {
+  const room = `document.getElementById("deck").classList.contains("is-room")`;
+  await click('[data-action="shortcuts"]');
+  await click("#shortcuts-on");
+  await page.eval(`document.getElementById("dialog").close()`);
+  await page.reload();
+  await page.waitFor(`document.documentElement.dataset.catalogue === "ready"`, { what: "the catalogue" });
+  await key("f", "KeyF");
+  await sleep(100);
+  assert.equal(await page.eval(room), false);
+  await click('[data-action="shortcuts"]');
+  await click("#shortcuts-on");
+  await page.eval(`document.getElementById("dialog").close()`);
+  assert.equal(await page.eval(`document.documentElement.dataset.shortcuts`), "on");
+});
+
 test("the listening room opens, holds focus and closes with escape", { skip }, async () => {
-  const key = async (name, code) => {
-    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: name, code, text: name.length === 1 ? name : undefined });
-    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code });
-  };
+  await page.eval(`document.querySelector("#view a").focus()`);
   await key("f", "KeyF");
   await page.waitFor(`document.getElementById("deck").classList.contains("is-room") && document.activeElement.id === "room-btn"`, { what: "the room" });
-  assert.equal(await page.eval(`document.getElementById("deck").getAttribute("aria-modal")`), "true");
+  assert.equal(await page.eval(`document.getElementById("deck").getAttribute("role")`), "dialog");
+  assert.equal(await page.eval(`document.querySelector(".skip-link").inert`), true);
+  // aria-modal would hide the live regions, which sit outside the player
+  assert.equal(await page.eval(`document.getElementById("deck").hasAttribute("aria-modal")`), false);
   assert.equal(await page.eval(`document.getElementById("shell").inert`), true);
   assert.ok(await page.eval(`(() => { const r = document.getElementById("deck").getBoundingClientRect(); return r.left === 0 && r.width >= innerWidth - 20; })()`), "it fills the window");
   await sleep(600);
   await key("Escape", "Escape");
   await page.waitFor(`!document.getElementById("deck").classList.contains("is-room")`, { what: "the room to close" });
   assert.equal(await page.eval(`document.getElementById("shell").inert`), false);
+  await page.waitFor(`document.activeElement === document.querySelector("#view a")`, { what: "focus to go back" });
   await sleep(600);
 });
 
@@ -368,6 +415,10 @@ test("on a phone the cover swipes to the next track and the sheet pulls down to 
   const before = await page.eval(`document.getElementById("deck-title").textContent`);
   await swipe("#deck-art-frame", -140, 0);
   await page.waitFor(`document.getElementById("deck-title").textContent !== ${JSON.stringify(before)}`, { what: "the next track" });
+  // 400% zoom on a 1280 pixel screen
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 256, deviceScaleFactor: 2, mobile: true });
+  await sleep(300);
+  assert.ok(await page.eval(`document.getElementById("deck-title").getBoundingClientRect().width > 200`), "the title keeps its width");
   // on its side, the main controls still fit without scrolling
   await page.send("Emulation.setDeviceMetricsOverride", { width: 667, height: 375, deviceScaleFactor: 2, mobile: true });
   await sleep(300);

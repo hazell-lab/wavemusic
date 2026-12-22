@@ -283,7 +283,7 @@ Press `?` in the app to see this list.
 | ? | Show the shortcuts |
 | Esc | Close menus, dialogs and the player sheet |
 
-Shortcuts are ignored while you type in a field. They also leave keys alone that a focused control already uses, such as arrows on a slider or Space on a button.
+The letter and symbol shortcuts can be switched off in the same dialog. Shortcuts are ignored while you type in a field. They also leave keys alone that a focused control already uses, such as arrows on a slider or Space on a button.
 
 ---
 
@@ -294,6 +294,8 @@ Shortcuts are ignored while you type in a field. They also leave keys alone that
 - The track menu follows the ARIA menu pattern: arrow keys, Home, End and Esc work, and focus returns to the button that opened it.
 - The playing track is marked with an equaliser icon and hidden text, not colour alone.
 - Visible focus rings everywhere. Even the dimmest text colour measures at least 5.2:1 against the page backgrounds, above the WCAG AA minimum of 4.5:1.
+- The seek bar moves by 1 second with the arrow keys and 5 with Page Up and Page Down.
+- Windows high contrast mode keeps the sliders, the waveform and the play button visible, and the player reflows at 400% zoom.
 - With `prefers-reduced-motion`, animations and transitions are turned off.
 
 ---
