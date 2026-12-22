@@ -827,8 +827,9 @@
     display: block;
   }
 
+  /* a shade lighter than in the room, to keep 3:1 over the brightest cover */
   .wave-rest {
-    fill: var(--paper-3);
+    fill: color-mix(in oklab, var(--paper-3) 80%, var(--paper-2));
   }
 
   .deck .kicker,
@@ -1171,4 +1172,62 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 220ms;
+}
+
+/* a phone on its side: cover on the left and every control beside it, so
+   nothing needs a scroll except the queue below */
+@media (max-width: 1099px) and (orientation: landscape) and (max-height: 500px) {
+  .deck-head {
+    height: 48px;
+  }
+
+  .deck-body {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .deck-now {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: var(--space-6);
+    max-width: none;
+    padding: var(--space-3) max(var(--gutter), env(safe-area-inset-left)) var(--space-4);
+    overflow: visible;
+  }
+
+  .deck-now > * {
+    grid-column: 2;
+  }
+
+  .deck-art {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: min(38vw, 100dvh - 84px);
+    margin: 0;
+  }
+
+  .deck-title {
+    font-size: 24px;
+  }
+
+  .seek {
+    margin-top: var(--space-2);
+  }
+
+  .transport {
+    margin: var(--space-1) 0;
+  }
+
+  .ctl-play {
+    width: 60px;
+    height: 60px;
+  }
+
+  .up-next {
+    max-width: none;
+    padding-inline: max(var(--gutter), env(safe-area-inset-left));
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
 }

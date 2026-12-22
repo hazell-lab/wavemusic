@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BARS, loudness, spread, measure, levelAt, loadWaveform, knownWaveform } from "../js/player/waveform.js";
+import { BARS, loudness, spread, measure, levelAt, loadWaveform, knownWaveform, isFrugal } from "../js/player/waveform.js";
 
 const reply = { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
 
@@ -28,17 +28,25 @@ test("a quiet half and a loud half show up in the bars and the levels", () => {
 
 test("a preview is fetched once, then remembered", async () => {
   let calls = 0;
-  const options = { fetchImpl: async () => (calls++, reply), decodeImpl: async () => ({ samples: [0.1, 0.9], seconds: 1 }), saveData: false };
+  const options = { fetchImpl: async () => (calls++, reply), decodeImpl: async () => ({ samples: [0.1, 0.9], seconds: 1 }), frugal: false };
   const first = await loadWaveform("https://x.test/a", options);
   assert.equal(await loadWaveform("https://x.test/a", options), first);
   assert.equal(knownWaveform("https://x.test/a"), first);
   assert.equal(calls, 1);
 });
 
-test("failures and data saving give no waveform instead of an error", async () => {
+test("failures and spared connections give no waveform instead of an error", async () => {
   const decodeImpl = async () => ({ samples: [1], seconds: 1 });
-  assert.equal(await loadWaveform("https://x.test/b", { fetchImpl: async () => { throw new Error("offline"); }, decodeImpl, saveData: false }), null);
-  assert.equal(await loadWaveform("https://x.test/c", { fetchImpl: async () => ({ ok: false }), decodeImpl, saveData: false }), null);
-  assert.equal(await loadWaveform("https://x.test/d", { fetchImpl: async () => reply, decodeImpl, saveData: true }), null);
+  assert.equal(await loadWaveform("https://x.test/b", { fetchImpl: async () => { throw new Error("offline"); }, decodeImpl, frugal: false }), null);
+  assert.equal(await loadWaveform("https://x.test/c", { fetchImpl: async () => ({ ok: false }), decodeImpl, frugal: false }), null);
+  assert.equal(await loadWaveform("https://x.test/d", { fetchImpl: async () => reply, decodeImpl, frugal: true }), null);
   assert.equal(await loadWaveform(""), null);
+});
+
+test("slow connections and data saving are spared, unknown ones are not", () => {
+  assert.equal(isFrugal(undefined), false);
+  assert.equal(isFrugal({ effectiveType: "4g", saveData: false }), false);
+  assert.equal(isFrugal({ effectiveType: "3g" }), true);
+  assert.equal(isFrugal({ effectiveType: "slow-2g" }), true);
+  assert.equal(isFrugal({ effectiveType: "4g", saveData: true }), true);
 });

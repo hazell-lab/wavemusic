@@ -46,6 +46,10 @@ export function levelAt(wave, time) {
   return wave.levels[Math.floor(time * LEVELS_PER_SECOND)] || 0;
 }
 
+// drawing the bars can download the preview a second time, so it is not worth
+// it on a slow connection or when the listener asked to save data
+export const isFrugal = (connection) => !!connection && (!!connection.saveData || /2g|3g/.test(connection.effectiveType || ""));
+
 async function decode(buffer) {
   const context = new OfflineAudioContext(1, 1, DECODE_RATE);
   const audio = await context.decodeAudioData(buffer);
@@ -54,11 +58,11 @@ async function decode(buffer) {
 
 export const knownWaveform = (url) => cache.get(url) || null;
 
-// null when the preview cannot be read or the listener asked to save data
-export async function loadWaveform(url, { fetchImpl = globalThis.fetch, decodeImpl = decode, saveData = !!globalThis.navigator?.connection?.saveData } = {}) {
+// null when the preview cannot be read or the connection should be spared
+export async function loadWaveform(url, { fetchImpl = globalThis.fetch, decodeImpl = decode, frugal = isFrugal(globalThis.navigator?.connection) } = {}) {
   if (!url) return null;
   if (cache.has(url)) return cache.get(url);
-  if (saveData) return null;
+  if (frugal) return null;
   try {
     const response = await fetchImpl(url);
     if (!response.ok) return null;

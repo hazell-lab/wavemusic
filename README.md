@@ -8,6 +8,8 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 
 ![WaveMusic on desktop, playing from The Chart](docs/screenshot-desktop.png)
 
+![The listening room, with the player open across the whole window](docs/screenshot-room.png)
+
 <p>
   <img src="docs/screenshot-mobile.png" alt="WaveMusic on a phone, the Listen page with the mini player" width="260">
   <img src="docs/screenshot-mobile-player.png" alt="WaveMusic on a phone, the full-screen player" width="260">
@@ -42,7 +44,7 @@ The design is led by artwork and set out like a magazine: large serif titles (Ne
 - Remembers the queue, track, position, volume, shuffle and repeat. After a reload the session comes back paused, at the same position.
 - If a preview fails, the player says so, shows a toast and moves on to the next playable track. It stops after one full pass, so it never loops on broken tracks.
 - On tablets and phones the thin progress line on the mini player is also a seek bar.
-- The seek bar draws the preview's real waveform, measured in the browser once a preview plays. It is skipped when the browser asks to save data, and falls back to a plain bar.
+- The seek bar draws the preview's real waveform, measured in the browser once a preview plays. It is skipped on slow connections and when the browser asks to save data, and falls back to a plain bar.
 - The listening room (`F`) opens the player across the whole window, lit by the cover, with the light following the music's loudness.
 - On touch screens, swipe the cover to change track and pull the player down to close it.
 
@@ -114,6 +116,7 @@ wavemusic/
 │   │   ├── dialogs.js      playlist name, playlist picker, confirm and shortcuts dialogs
 │   │   ├── search-wiring.js keeps the search fields, the address and the results in step
 │   │   ├── banner.js       the catalogue loading, error and saved-previews banner
+│   │   ├── places.js       returns to the same spot on back, forward and reload
 │   │   ├── offline.js      registers the offline shell
 │   │   └── shared.js       small helpers the app modules share
 │   ├── core/               store, storage, formatting and safe html helpers
@@ -200,7 +203,7 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-68 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+77 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
@@ -210,6 +213,8 @@ npm test
 | `library.test.js` | likes, follows, playlist name rules, free names for saved collections (also at the 60-character limit), duplicates, reordering, undoing a removal, history limits, cleaning bad stored data, migrating old likes |
 | `search.test.js` | accent and case folding, ranking, genre and decade filters, empty queries, decade counts, "songs like this", and checks that every song points at a real album, artist and genre |
 | `router.test.js` | reading and writing routes with a query, broken escapes |
+| `places.test.js` | going back, going forward and reloading return to where a page was left |
+| `waveform.test.js` | measuring loudness, silence, fetching a preview once, and failing or slow connections giving a plain bar |
 | `reorder.test.js` | where a dragged row lands |
 | `lint.test.js` | the lint catches unused and duplicate imports, unused helpers, console calls and capitalised comments, and passes clean code |
 | `apple.test.js` | artwork sizing, applying API results without touching the catalogue, caching them, a failed request turning into an error state, falling back to an expired cache when Apple cannot be reached, skipping the request while the cache is fresh, and ignoring damaged cache data |
@@ -221,7 +226,7 @@ npm run e2e
 
 `npm run lint` checks every script for syntax errors, unused or duplicate imports, unused private helpers, `console.log` in app code and capitalised comments.
 
-`npm run e2e` builds `dist/`, serves it and drives a headless Chrome or Edge through the DevTools protocol, with no packages to install. Apple is replaced by fixtures (a lookup answer, silent previews and blank artwork), so the run is the same every time and needs no network. It plays the chart and pauses, reorders the queue, likes a song, creates a playlist, drags a row with a real mouse, removes a row and undoes it, reloads to check persistence, deletes the playlist, searches and reloads with the query in the address, filters by decade, checks an album page's decade link, chart marks and sleeve notes, checks the cued deck, checks the phone home screen, checks the console stays clean, and finally stops the server and reloads to prove the offline shell works. It needs Node 22 or newer; set `CHROME_PATH` if your browser is installed somewhere unusual.
+`npm run e2e` builds `dist/`, serves it and drives a headless Chrome or Edge through the DevTools protocol, with no packages to install. Apple is replaced by fixtures (a lookup answer, silent previews and blank artwork), so the run is the same every time and needs no network. It plays the chart and pauses, reorders the queue, likes a song, creates a playlist, drags a row with a real mouse, removes a row and undoes it, reloads to check persistence, deletes the playlist, searches and reloads with the query in the address, filters by decade, checks an album page's decade link, chart marks and sleeve notes, checks the cued deck, draws a waveform, opens and leaves the listening room, opens a page from its cover, goes back to the same spot, checks reduced motion, checks the phone home screen, swipes to the next track and pulls the player closed, turns the phone on its side, checks the console stays clean, and finally stops the server and reloads to prove the offline shell works. It needs Node 22 or newer; set `CHROME_PATH` if your browser is installed somewhere unusual.
 
 Layout and visual details were also checked by hand in the browser at desktop, tablet and phone sizes.
 
@@ -285,7 +290,7 @@ Shortcuts are ignored while you type in a field. They also leave keys alone that
 ## Accessibility
 
 - There is a skip link. On every page change, focus moves to the new page's heading, so screen readers read it out. Track changes, shuffle and repeat are announced through a live region.
-- All controls are real buttons or links, each with a label. Toggles use `aria-pressed`, the current navigation item uses `aria-current`, and sliders have value text such as "0:42 of 0:30".
+- All controls are real buttons or links, each with a label. Toggles use `aria-pressed`, the current navigation item uses `aria-current`, and sliders have value text such as "0:12 of 0:30".
 - The track menu follows the ARIA menu pattern: arrow keys, Home, End and Esc work, and focus returns to the button that opened it.
 - The playing track is marked with an equaliser icon and hidden text, not colour alone.
 - Visible focus rings everywhere. Even the dimmest text colour measures at least 5.2:1 against the page backgrounds, above the WCAG AA minimum of 4.5:1.

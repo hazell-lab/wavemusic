@@ -24,6 +24,7 @@ import { createDialogs } from "./app/dialogs.js";
 import { createActions } from "./app/actions.js";
 import { wireSearch } from "./app/search-wiring.js";
 import { createBanner } from "./app/banner.js";
+import { createPlaces } from "./app/places.js";
 import { registerOffline } from "./app/offline.js";
 
 injectIcons();
@@ -116,23 +117,34 @@ function markCachedImages(root) {
 
 let search = null;
 
+const places = createPlaces({ history: window.history, session: window.sessionStorage });
+const firstPlace = places.start();
+
+const placeNow = () => ({
+  y: window.scrollY,
+  rails: [...railPositions(view)],
+  focus: focusKey(document.activeElement)
+});
+
 const router = createRouter({
   routes: ROUTES,
   fallback: "home",
   onRender(route, options) {
+    const back = options.initial ? firstPlace : options.refresh ? null : places.move(placeNow());
     closeMenu(false);
     if (options.isNew && !options.initial) ui.closeSheet({ restoreFocus: false });
-    if (options.isNew && !options.initial && !options.refresh) morphTo(view, (travelling) => renderPage(route, options, travelling));
-    else renderPage(route, options, false);
+    if (options.isNew && !options.initial && !options.refresh) morphTo(view, (travelling) => renderPage(route, options, travelling, back));
+    else renderPage(route, options, false, back);
   }
 });
 
-// travelling is true when the clicked cover is moving to its place on the new page
-function renderPage(route, options, travelling) {
+// travelling is true when the clicked cover is moving to its place on the new page.
+// back is where this page was left, when it is being returned to
+function renderPage(route, options, travelling, back) {
   const keep = options.refresh || options.preserveFocus;
   const key = keep ? focusKey(document.activeElement) : null;
   const scroll = window.scrollY;
-  const rails = keep ? railPositions(view) : new Map();
+  const rails = keep ? railPositions(view) : new Map(options.isNew && back ? back.rails : []);
 
   resetLists();
   const out = ROUTES[route.name](context(), route.param, route.query || {});
@@ -159,9 +171,10 @@ function renderPage(route, options, travelling) {
     view.classList.remove("view-enter");
     void view.offsetWidth;
     view.classList.add("view-enter");
-    window.scrollTo(0, 0);
+    window.scrollTo(0, back ? back.y : 0);
     if (!options.initial) {
-      const target = (options.focus && view.querySelector(options.focus)) || view.querySelector("[data-focus-target]") || view;
+      // coming back, focus returns to the link that was followed
+      const target = (back && back.focus && view.querySelector(back.focus)) || (options.focus && view.querySelector(options.focus)) || view.querySelector("[data-focus-target]") || view;
       target.focus({ preventScroll: true });
     }
   } else if (options.focus) {
@@ -250,6 +263,7 @@ player.setMediaHandlers();
 
 window.addEventListener("pagehide", () => {
   player.savePosition();
+  places.save(placeNow());
   library.flush();
 });
 window.addEventListener("online", () => {

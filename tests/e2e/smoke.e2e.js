@@ -309,6 +309,23 @@ test("a cover opens its page, and a newer page wins if two are opened at once", 
   assert.equal(await page.eval(`document.title`), "Library · WaveMusic");
 });
 
+test("back and a reload return to the same spot on the page", { skip }, async () => {
+  await page.hash("#home");
+  await page.waitFor(`document.getElementById("rail-singles")`, { what: "the singles rail" });
+  const y = await page.eval(`(() => { document.getElementById("rail-singles").scrollIntoView({ block: "center" }); document.querySelector("#rail-singles .tile-link").focus({ preventScroll: true }); return Math.round(scrollY); })()`);
+  assert.ok(y > 500);
+  const near = `Math.abs(scrollY - ${y}) < 3`;
+  await click("#rail-singles .tile-link");
+  await page.waitFor(`document.querySelector(".hero-title") && scrollY === 0`, { what: "the single's page, at the top" });
+  await sleep(600);
+  await page.eval("history.back()");
+  await page.waitFor(`document.getElementById("rail-singles") && ${near}`, { what: "the old spot" });
+  assert.ok(await page.eval(`document.activeElement.matches("#rail-singles .tile-link")`), "focus is on the link that was followed");
+  await page.reload();
+  await page.waitFor(`document.getElementById("rail-singles") && ${near}`, { what: "the spot after a reload" });
+  await page.waitFor(`document.documentElement.dataset.catalogue === "ready"`, { what: "the catalogue" });
+});
+
 test("with reduced motion the player changes at once", { skip }, async () => {
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await click("#room-btn");
@@ -351,6 +368,13 @@ test("on a phone the cover swipes to the next track and the sheet pulls down to 
   const before = await page.eval(`document.getElementById("deck-title").textContent`);
   await swipe("#deck-art-frame", -140, 0);
   await page.waitFor(`document.getElementById("deck-title").textContent !== ${JSON.stringify(before)}`, { what: "the next track" });
+  // on its side, the main controls still fit without scrolling
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 667, height: 375, deviceScaleFactor: 2, mobile: true });
+  await sleep(300);
+  assert.ok(await page.eval(`document.querySelector(".deck .ctl-play").getBoundingClientRect().bottom <= innerHeight`), "play is on screen");
+  assert.ok(await page.eval(`document.querySelector(".deck-body").scrollWidth <= innerWidth`), "no sideways scrolling");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+  await sleep(300);
   // a small pull springs back, a long one closes
   await swipe("#deck-head", 0, 15);
   assert.ok(await page.eval(`document.getElementById("deck").classList.contains("is-open")`));
