@@ -187,16 +187,25 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       img.alt = alt;
       return;
     }
-    if (img === el.art && !prefersReducedMotion() && img.classList.contains("is-loaded")) changeRecord(direction);
+    if (img === el.art) {
+      if (prefersReducedMotion()) dropOldCover();
+      else if (img.classList.contains("is-loaded")) changeRecord(direction);
+    }
     img.alt = alt;
     img.src = src;
+  }
+
+  // ends a change that is still running, so an old cover never sits on a new one
+  function dropOldCover() {
+    artTurn += 1;
+    el.artFrame.querySelectorAll(".deck-art-out").forEach((old) => old.remove());
   }
 
   // one sleeve leaves the way the queue moves and the next follows it in, then
   // its record slides out. the old cover waits until the new one has loaded
   function changeRecord(direction) {
-    const turn = ++artTurn;
-    el.artFrame.querySelectorAll(".deck-art-out").forEach((old) => old.remove());
+    dropOldCover();
+    const turn = artTurn;
     const out = el.art.cloneNode();
     out.removeAttribute("id");
     out.alt = "";

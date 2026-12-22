@@ -374,6 +374,19 @@ test("back and a reload return to the same spot on the page", { skip }, async ()
 });
 
 test("with reduced motion the player changes at once", { skip }, async () => {
+  // hold a cover on its way out, so it is still there when the setting changes
+  const held = await page.eval(`new Promise((resolve) => {
+    document.querySelector('.deck [data-action="next"]').click();
+    const end = performance.now() + 5000;
+    const look = () => {
+      const moving = document.querySelector(".deck-art-out")?.getAnimations() || [];
+      moving.forEach((animation) => animation.pause());
+      if (moving.length || performance.now() > end) resolve(moving.length);
+      else requestAnimationFrame(look);
+    };
+    look();
+  })`);
+  assert.ok(held, "the old cover started to leave");
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await click("#room-btn");
   assert.ok(await page.eval(`document.getElementById("deck").classList.contains("is-room")`), "no transition to wait for");
