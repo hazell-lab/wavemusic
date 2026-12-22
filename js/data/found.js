@@ -80,6 +80,22 @@ function isSound(song) {
   );
 }
 
+// the full records of these songs, for a backup
+export const exportFound = (ids) => [...new Set(ids)].map(getFound).filter(Boolean);
+
+// records from a backup file. a file can be edited by anyone, so its links have
+// to lead to apple, and a song that is already known keeps its own record
+const APPLE_LINK = /^https:\/\/([\w-]+\.)*(apple|mzstatic)\.com\//;
+export function importFound(list, now = Date.now()) {
+  (Array.isArray(list) ? list : [])
+    .filter((song) => isSound(song) && !songs.has(song.id) && /^apple-\d+$/.test(song.cover))
+    .filter((song) => [song.audio, song.art, song.url].every((x) => !x || APPLE_LINK.test(x)))
+    .forEach((song) => {
+      const { id, title, by, artistId = 0, record, cover, length, year, genre, audio, art, url, at } = song;
+      remember({ id, title, by, artistId, record, cover, length, year, genre, audio, art, url, at: Math.min(at, now) });
+    });
+}
+
 function readSaved(storage) {
   const list = storage ? storage.read(KEY, []) : [];
   return Array.isArray(list) ? list.filter(isSound) : [];

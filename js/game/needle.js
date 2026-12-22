@@ -69,6 +69,12 @@ export function newGame(crate, ids, random = Math.random) {
   return { crate, rounds: picked.map((id) => newRound(id, random)), at: 0, phase: "guess" };
 }
 
+// best scores from storage or a backup, keeping only possible ones
+export function readBest(saved) {
+  const score = (crate) => Number(saved && saved[crate]);
+  return Object.fromEntries(["all", "chart", "liked"].map((c) => [c, Number.isInteger(score(c)) && score(c) > 0 && score(c) <= FULL_SCORE ? score(c) : 0]));
+}
+
 export const roundOf = (game) => game.rounds[game.at];
 export const scoreOf = (game) => game.rounds.reduce((sum, r) => sum + r.points, 0);
 

@@ -1166,6 +1166,18 @@ a.track-album:hover {
   color: var(--paper-2);
 }
 
+.backup-text {
+  max-width: 62ch;
+  color: var(--paper-2);
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
 /* a small record that turns while apple music is searched */
 .apple-disc {
   flex: none;

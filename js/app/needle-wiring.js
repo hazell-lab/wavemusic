@@ -35,15 +35,7 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
   const liked = () => library.store.get().liked.map((x) => x.id);
   const playable = (crate) => N.crateIds(crate, liked()).filter((id) => previewFor(id));
 
-  function bestScores() {
-    const saved = storage.read(SAVED, {});
-    const out = {};
-    ["all", "chart", "liked"].forEach((crate) => {
-      const score = Number(saved && saved[crate]);
-      out[crate] = Number.isInteger(score) && score > 0 && score <= N.FULL_SCORE ? score : 0;
-    });
-    return out;
-  }
+  const bestScores = () => N.readBest(storage.read(SAVED, null));
 
   function showHeard(seconds) {
     const ring = $("#needle-heard");

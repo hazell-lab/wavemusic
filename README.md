@@ -58,6 +58,8 @@ The design is led by artwork and set out like a magazine: large titles, reading 
 - Create, rename and delete your own playlists. You can add songs or whole albums, remove songs (with Undo) and reorder them by dragging the grip or with Move up and Move down.
 - Save any curated collection or mix as your own playlist.
 - Recently played history, which you can clear.
+- Share a playlist as a link. The name and songs are inside the link itself, so nothing is uploaded and no account is needed. Whoever opens it can play it and save a copy.
+- Save the library as a file and load it in another browser. Loading only adds, and can be undone.
 - Names are checked: they can't be empty, can't repeat and are capped at 60 characters. They are always shown escaped, so a name such as `<b>x</b>` is shown as plain text.
 
 **Browse and search**
@@ -123,6 +125,7 @@ wavemusic/
 │   │   ├── dialogs.js      playlist name, playlist picker, confirm and shortcuts dialogs
 │   │   ├── needle-wiring.js runs Needle Drop: joins its rules, sound and page
 │   │   ├── search-wiring.js keeps the search fields, the address and the results in step
+│   │   ├── backup-wiring.js saves and loads a backup file
 │   │   ├── banner.js       the catalogue loading, error and saved-previews banner
 │   │   ├── places.js       returns to the same spot on back, forward and reload
 │   │   ├── offline.js      registers the offline shell
@@ -133,6 +136,7 @@ wavemusic/
 │   │   ├── catalogue.js    lookups, decades and "songs like this" over that data
 │   │   ├── found.js        songs found on Apple Music, saved once the library or queue holds them
 │   │   ├── apple-pages.js  looks up an album or artist on Apple Music when its page is opened
+│   │   ├── shared-songs.js looks up the songs of a shared playlist
 │   │   └── apple.js        loads previews and artwork from the iTunes API into its own maps, with a cache
 │   ├── player/
 │   │   ├── audio-engine.js wraps the single <audio> element
@@ -141,7 +145,7 @@ wavemusic/
 │   │   ├── media-session.js lock screen and media key integration
 │   │   └── player.js       the player controller and its state
 │   ├── game/               the rules of Needle Drop, and its own short-piece player
-│   ├── library/            likes, follows, playlists and history (pure functions plus a store)
+│   ├── library/            likes, follows, playlists and history (pure functions plus a store), backup files and share links
 │   ├── search/             accent-insensitive search of the built-in songs, and the search of Apple Music
 │   ├── ui/                 player ui, track lists, drag to reorder, menus and dialogs, icons, artwork, keyboard
 │   └── views/              one module per page
@@ -214,7 +218,7 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-100 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+109 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
@@ -225,6 +229,7 @@ npm test
 | `search.test.js` | accent and case folding, ranking, genre and decade filters, empty queries, decade counts, "songs like this", and checks that every song points at a real album, artist and genre |
 | `apple-search.test.js` | reading Apple's search answers, waiting for a pause in typing, trying again after a failure, and saving found songs |
 | `apple-pages.test.js` | reading Apple's albums and artists, track order, missing and failed pages, and looking each page up once |
+| `backup.test.js` | share links, reading and adding a backup, undoing it, refusing damaged files and links that do not lead to Apple |
 | `needle.test.js` | Needle Drop's choices, points and rounds, swapping a song that will not play, and stopping the sound on time |
 | `router.test.js` | reading and writing routes with a query, broken escapes |
 | `places.test.js` | going back, going forward and reloading return to where a page was left |
@@ -335,7 +340,7 @@ Other features it relies on, all available at those versions: `<dialog>`, `inert
 - **Needs the internet** for audio and artwork. After one visit the app itself opens offline, and the last catalogue lookup is reused, but previews and artwork come from Apple and still need a connection. If the catalogue can't load, the app says so and offers a retry.
 - **Fixed catalogue.** The 63 built-in songs are listed in `js/data/catalogue-data.js`. The home page, genres, decades, albums and artist pages cover only these. Albums and artists found on Apple Music are looked up when their page is opened, so those pages need the internet.
 - **Limited searches.** Apple allows only a small number of searches a minute. The app waits for a pause in typing and remembers recent answers, and shows a retry button when Apple does not answer.
-- **Data stays in one browser.** Likes, playlists and history live in `localStorage`. There are no accounts and no sync.
+- **Data stays in one browser.** Likes, playlists and history live in `localStorage`. There are no accounts and no sync, so moving to another browser takes a backup file.
 - **No artist photos.** The API does not provide them, so artist pages use album artwork with a caption saying which album it is.
 - **Volume on iOS.** iOS ignores `audio.volume`, so the volume slider has no effect there. Mute still works.
 - **Media Session** support differs between browsers. Metadata and handlers were checked in Chromium. Physical media keys and lock screens on phones were not tested.

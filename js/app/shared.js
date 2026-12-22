@@ -7,18 +7,17 @@ import { toast } from "../ui/overlays.js";
 export const idsFrom = (el) => (el.dataset.ids || "").split(",").map(Number).filter((id) => C.getSong(id));
 
 // share the page through the system, or copy its link where that is missing
-export async function share(text = "") {
-  const url = location.href;
+export async function share(text = "", { url = location.href, title = document.title, copied = text ? "Score and link copied to the clipboard." : "Link copied to the clipboard." } = {}) {
   try {
     if (navigator.share) {
-      await navigator.share({ title: document.title, url, ...(text && { text }) });
+      await navigator.share({ title, url, ...(text && { text }) });
       return;
     }
     await navigator.clipboard.writeText(text ? text + " " + url : url);
-    toast(text ? "Score and link copied to the clipboard." : "Link copied to the clipboard.");
+    toast(copied);
   } catch (err) {
     if (err && err.name === "AbortError") return;
-    toast("Could not share automatically. Copy the address bar instead.");
+    toast("Could not share automatically. " + (url === location.href ? "Copy the address bar instead." : "Your browser did not allow it."));
   }
 }
 

@@ -93,6 +93,15 @@ export function renderLibrary(ctx) {
               text: "Open an artist and press Follow to keep them here.",
               action: html`<a class="btn" href="#search">${ico("user")}<span>Browse artists</span></a>`
             })}
+      </section>
+
+      <section class="section" aria-labelledby="lib-backup">
+        ${sectionHead("Keep a copy", { id: "lib-backup" })}
+        <p class="backup-text">Clearing your browser's data clears this Library too. Save it as a file to keep it safe, or to move it to another browser. Loading a file adds to what is here and never removes anything.</p>
+        <div class="backup-actions">
+          <button class="btn" type="button" id="save-backup" data-action="save-backup">${ico("download")}<span>Save a backup</span></button>
+          <button class="btn" type="button" id="load-backup" data-action="load-backup">${ico("upload")}<span>Load a backup</span></button>
+        </div>
       </section>`
   };
 }
@@ -145,6 +154,7 @@ export function renderMine(ctx, playlistId) {
         meta: plural(ids.length, "song") + (ids.length ? " · " + totalLength(ids) : "") + " · Updated " + timeAgo(playlist.updatedAt),
         actions: html`${playButton(ids, playlist.name)}
           ${playButton(ids, playlist.name, { label: "Shuffle", shuffle: true, primary: false })}
+          ${ids.length ? html`<button class="btn" type="button" data-action="share-playlist" data-id="${playlist.id}">${ico("share")}<span>Share</span></button>` : ""}
           <button class="btn" type="button" data-action="rename-playlist" data-id="${playlist.id}">${ico("edit")}<span>Rename</span></button>
           <button class="btn" type="button" data-action="delete-playlist" data-id="${playlist.id}">${ico("trash")}<span>Delete</span></button>`
       })}

@@ -12,9 +12,9 @@ import { hero, sectionHead, playButton, appleAlbumTile, emptyState, notFound, ic
 
 const MOST_TILES = 24;
 
-const waiting = html`<p class="apple-note" role="status"><span class="apple-disc" aria-hidden="true"></span>Loading from Apple Music…</p>`;
+export const waiting = html`<p class="apple-note" role="status"><span class="apple-disc" aria-hidden="true"></span>Loading from Apple Music…</p>`;
 
-const failed = emptyState({
+export const failed = emptyState({
   title: "Apple Music did not answer.",
   text: "It allows only so many requests a minute, so wait a moment and try again.",
   action: html`<button class="btn btn-primary" type="button" data-action="retry-page">${ico("disc")}<span>Try again</span></button>`

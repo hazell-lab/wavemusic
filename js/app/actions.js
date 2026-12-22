@@ -8,9 +8,10 @@ import { getList } from "../ui/track-list.js";
 import { toast, announce, openMenu } from "../ui/overlays.js";
 import { wireReorder } from "../ui/reorder.js";
 import { scrollRail } from "../ui/rails.js";
+import { shareHash, SHARE_MAX } from "../library/share-link.js";
 import { idsFrom, songName, share } from "./shared.js";
 
-export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage, needle }) {
+export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage, needle, backup }) {
   function playFromList(listId, pos) {
     const list = getList(listId);
     if (!list) return;
@@ -92,6 +93,7 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
 
   const ACTIONS = {
     ...needle.actions,
+    ...backup.actions,
     "play-ids": (el) => {
       const ids = idsFrom(el);
       if (ids.length) player.playList(ids, 0, el.dataset.source || "WaveMusic", el.dataset.shuffle ? { shuffle: true } : {});
@@ -186,6 +188,19 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
       if (!collection) return;
       const playlist = library.createPlaylist(library.uniqueName(collection.title), collection.tracks);
       toast("Saved as “" + playlist.name + "” in your Library.");
+    },
+    "share-playlist": (el) => {
+      const playlist = library.playlist(el.dataset.id);
+      if (!playlist) return;
+      const ids = playlist.tracks.map((t) => t.id);
+      const url = new URL(shareHash(playlist.name, ids), location.href).href;
+      const cut = ids.length > SHARE_MAX ? " A link holds " + SHARE_MAX + " songs, so it has the first " + SHARE_MAX + "." : "";
+      share("", { url, title: playlist.name + " · WaveMusic", copied: "Link to “" + playlist.name + "” copied to the clipboard." + cut });
+    },
+    "save-shared": (el) => {
+      const playlist = library.createPlaylist(library.uniqueName(el.dataset.name), idsFrom(el));
+      toast("Saved “" + playlist.name + "” to your Library.");
+      router.go("#mine/" + playlist.id);
     },
     "clear-history": () =>
       dialogs.confirm({

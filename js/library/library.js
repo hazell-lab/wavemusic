@@ -3,6 +3,7 @@
 import { createStore } from "../core/store.js";
 import { debounce } from "../core/storage.js";
 import * as ops from "./library-ops.js";
+import { mergeLibrary } from "./backup.js";
 
 const KEY = "library.v1";
 const LEGACY_KEY = "state.v2";
@@ -66,6 +67,22 @@ export function createLibrary({ storage, isSong, isArtist }) {
     insertTrackAt: (id, position, track) => update((lib) => ops.insertTrackAt(lib, id, position, track)),
     moveTrack: (id, from, to) => update((lib) => ops.moveTrack(lib, id, from, to)),
     recordPlay: (songId) => update((lib) => ops.recordPlay(lib, songId)),
-    clearHistory: () => update(ops.clearHistory)
+    clearHistory: () => update(ops.clearHistory),
+    // add another library to this one. undo works until something else changes
+    merge(data) {
+      const before = store.get();
+      const { lib, added } = mergeLibrary(before, ops.sanitize(data, { isSong, isArtist }));
+      if (!Object.values(added).some(Boolean)) return { added, undo: () => false };
+      store.set(lib);
+      const after = store.get();
+      return {
+        added,
+        undo() {
+          if (store.get() !== after) return false;
+          store.set(before);
+          return true;
+        }
+      };
+    }
   };
 }

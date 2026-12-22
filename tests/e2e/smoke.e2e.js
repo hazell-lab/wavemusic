@@ -7,7 +7,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { SONGS, CHART, getAlbum } from "../../js/data/catalogue.js";
+import { SONGS, CHART, COLLECTIONS, getAlbum } from "../../js/data/catalogue.js";
 import { findBrowser, launchBrowser, openPage, sleep } from "./cdp.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -85,6 +85,7 @@ const TRACKS = [ofRecord(2, "Second Wave"), ofRecord(1, "First Wave")];
 
 function answerFor(url) {
   if (url.includes("/search")) return url.includes("term=wave") ? TRACKS : /term=(zebra|love)/.test(url) ? JSON.parse(FOUND).results : [];
+  if (url.includes("id=" + TRACKS[0].trackId)) return [TRACKS[0]];
   if (url.includes("id=" + RECORD)) return [RECORD_ROW, ...TRACKS];
   if (url.includes("id=" + MAKER)) return url.includes("entity=album") ? [MAKER_ROW, RECORD_ROW, { ...RECORD_ROW, collectionId: RECORD + 1, collectionName: "Drop - Single" }] : [MAKER_ROW, ...TRACKS];
   return url.includes("entity=") ? [] : null;
@@ -475,6 +476,75 @@ test("on a short phone the next song button is clear of the player", { skip }, a
   await click("#needle-next");
   await page.waitFor(`document.getElementById("needle-title").getBoundingClientRect().top > 60`, { what: "the next question in view" });
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+});
+
+test("a playlist is shared as a link, and opened and saved from one", { skip }, async () => {
+  await page.eval(`(() => {
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } }, configurable: true });
+    return true;
+  })()`);
+  // save a curated collection, so there is a playlist to share
+  await page.hash("#playlist/" + COLLECTIONS[0].id);
+  await click('[data-action="copy-collection"]');
+  await page.hash("#library");
+  await clickText(".collection-link", COLLECTIONS[0].title);
+  await page.waitFor(`document.querySelector('[data-action="share-playlist"]')`, { what: "the share button" });
+  const mine = await page.eval(`location.hash`);
+  await click('[data-action="share-playlist"]');
+  await page.waitFor(`!!window.copied`, { what: "the link to be copied" });
+  const link = new URL(await page.eval(`window.copied`));
+  assert.equal(link.search, "", "nothing about the playlist is sent to a server");
+
+  // the same link with a song only apple knows and one that has gone
+  await page.hash(link.hash + "." + TRACKS[0].trackId.toString(36) + "." + (990000009).toString(36));
+  await page.waitFor(`document.querySelectorAll('[data-list="shared"] .track').length === ${COLLECTIONS[0].tracks.length + 1}`, { what: "the shared songs" });
+  assert.match(await page.eval(`document.querySelector(".hero-meta").textContent`), /1 song no longer on Apple Music/);
+  await click('[data-action="save-shared"]');
+  await page.waitFor(`location.hash.startsWith("#mine/") && location.hash !== "${mine}"`, { what: "the saved copy" });
+  assert.equal(await page.eval(`document.querySelector(".hero-title").textContent`), COLLECTIONS[0].title + " 2");
+  await savedWhen(`lib.playlists.some((p) => p.tracks.some((t) => t.id === ${TRACKS[0].trackId}))`, "the saved copy to be stored");
+  await page.hash("#shared");
+  await page.waitFor(`document.title === "Not found · WaveMusic"`, { what: "an empty link to say so" });
+});
+
+test("a backup is saved, loaded and undone, and other files are refused", { skip }, async () => {
+  const toastSays = (text) => page.waitFor(`document.getElementById("toast").textContent.includes(${JSON.stringify(text)})`, { what: "the message " + text });
+  const load = async (text) => {
+    await click("#load-backup");
+    await page.eval(`(() => {
+      const input = document.getElementById("backup-file");
+      const files = new DataTransfer();
+      files.items.add(new File([${JSON.stringify(text)}], "backup.json", { type: "application/json" }));
+      input.files = files.files;
+      input.dispatchEvent(new Event("change"));
+      return true;
+    })()`);
+  };
+  await page.hash("#library");
+  await page.eval(`(() => { const make = URL.createObjectURL; URL.createObjectURL = (blob) => { window.backup = blob; return make.call(URL, blob); }; return true; })()`);
+  await click("#save-backup");
+  await page.waitFor(`!!window.backup`, { what: "the backup file" });
+  const text = await page.eval(`window.backup.text()`);
+  const backup = JSON.parse(text);
+  const before = await library();
+  assert.deepEqual(backup.library, before);
+  assert.ok(backup.songs.some((s) => s.id === TRACKS[0].trackId), "found songs are in the file");
+
+  await load(text);
+  await toastSays("already here");
+  await load("not a backup");
+  await toastSays("not a WaveMusic backup");
+  assert.deepEqual(await library(), before);
+
+  backup.library.playlists.push({ id: "x", name: "From a <i>file</i>", tracks: [{ id: 1, at: 1 }], createdAt: 1, updatedAt: 1 });
+  await load(JSON.stringify(backup));
+  await toastSays("Added 1 playlist.");
+  assert.ok(await page.eval(`[...document.querySelectorAll(".collection-title")].some((t) => t.textContent === "From a <i>file</i>")`), "the library shows it at once");
+  await click("#toast .toast-action");
+  await toastSays("back as it was");
+  await savedWhen(`!lib.playlists.some((p) => p.name.startsWith("From a"))`, "the undo to be stored");
+  assert.deepEqual(await library(), before);
 });
 
 test("when apple music does not answer, the built-in results stay and it can be tried again", { skip }, async () => {

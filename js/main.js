@@ -23,6 +23,10 @@ import { renderLibrary, renderLiked, renderRecent, renderMine } from "./views/li
 import { renderAlbum, renderArtist, renderCollection } from "./views/detail.js";
 import { renderAppleAlbum, renderAppleArtist } from "./views/apple.js";
 import { renderNeedle } from "./views/needle.js";
+import { renderShared } from "./views/shared.js";
+import { createSharedSongs } from "./data/shared-songs.js";
+import { readShared } from "./library/share-link.js";
+import { createBackup } from "./app/backup-wiring.js";
 import { appleIdOf, createApplePages } from "./data/apple-pages.js";
 import { createDialogs } from "./app/dialogs.js";
 import { createActions } from "./app/actions.js";
@@ -82,6 +86,7 @@ const ui = createPlayerUI({ player, library, isUnavailable });
 const ROUTES = {
   home: (ctx) => home.render(ctx),
   needle: () => renderNeedle(),
+  shared: (ctx, param, query) => renderShared(ctx, query),
   search: (ctx, param, query) => browse.render(ctx, "", query),
   category: (ctx, param, query) => browse.render(ctx, param, query),
   library: (ctx) => renderLibrary(ctx),
@@ -101,6 +106,12 @@ const applePages = createApplePages({
     if (route.name === kind && route.param === param) router.refresh();
   }
 });
+const sharedSongs = createSharedSongs({
+  async onChange() {
+    await whenStill();
+    if (router.current.name === "shared") router.refresh();
+  }
+});
 // a built-in record or artist drawn before apple's links arrived gets its buttons to them
 async function addAppleLinks() {
   const drawn = router.current;
@@ -111,6 +122,7 @@ async function addAppleLinks() {
 }
 const wantPage = (route, options) => {
   if (route.name === "album" || route.name === "artist") applePages.want(route.name, route.param, options);
+  if (route.name === "shared") sharedSongs.want(readShared(route.query).ids, options);
 };
 
 const NAV_GROUP = { home: "home", needle: "needle", search: "search", category: "search", library: "library", liked: "library", recent: "library", mine: "library" };
@@ -121,6 +133,7 @@ function context() {
     lib: library.store.get(),
     library,
     page: applePages.get,
+    shared: sharedSongs.status,
     apple: (query) => (search ? search.apple(query) : { status: "loading", ids: [] }),
     track: { isLiked: library.isLiked, currentId: state.current, status: state.status, isUnavailable }
   };
@@ -251,7 +264,7 @@ search = wireSearch({ view, router, context, markCachedImages });
 needle = wireNeedle({ player, library, storage, context, markCachedImages, share });
 const shortcutSetting = createShortcutSetting(storage);
 const dialogs = createDialogs({ library, router, shortcutSetting });
-createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage: () => wantPage(router.current, { again: true }), needle });
+createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage: () => wantPage(router.current, { again: true }), needle, backup: createBackup({ library, storage }) });
 const renderBanner = createBanner(document.getElementById("catalogue-banner"));
 
 // store subscriptions

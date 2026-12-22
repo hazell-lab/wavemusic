@@ -6,7 +6,7 @@
 //   history:   [{ id, at }]                 newest first
 // }
 
-const NAME_MAX = 60;
+export const NAME_MAX = 60;
 export const HISTORY_MAX = 100;
 
 export const emptyLibrary = () => ({ liked: [], playlists: [], followed: [], history: [] });
@@ -54,6 +54,13 @@ let counter = 0;
 function makePlaylistId(now = Date.now()) {
   counter = (counter + 1) % 1000;
   return "pl-" + now.toString(36) + counter.toString(36);
+}
+
+// an id no playlist in this library has
+export function newPlaylistId(lib) {
+  let id = makePlaylistId();
+  while (findPlaylist(lib, id)) id = makePlaylistId();
+  return id;
 }
 
 export function createPlaylist(lib, name, { trackIds = [], now = Date.now(), id = makePlaylistId(now) } = {}) {
