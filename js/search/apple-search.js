@@ -21,17 +21,17 @@ const keyOf = (query) => String(query || "").trim().toLowerCase().replace(/\s+/g
 const BUILT_IN = new Map(SONGS.map((song) => [song.appleId, song.id]));
 
 // apple's answer as song ids: built-in songs keep their own id, and the same
-// song on several records is listed once
-export function idsFromResults(rows, now) {
+// song on several records is listed once, unless the rows are one album
+export function idsFromResults(rows, { limit = SHOWN, once = true } = {}) {
   const seen = new Set();
   const ids = [];
   (Array.isArray(rows) ? rows : []).forEach((row) => {
-    const song = songFromApple(row, now);
+    const song = songFromApple(row);
     if (!song) return;
     const name = normalize(song.title) + "|" + normalize(song.by);
     // names in other scripts normalise to nothing, so those go by id
     const same = /^\||\|$/.test(name) ? String(song.id) : name;
-    if (seen.has(same) || ids.length >= SHOWN) return;
+    if ((once && seen.has(same)) || ids.length >= limit) return;
     seen.add(same);
     const own = BUILT_IN.get(song.id);
     if (!own) remember(song);

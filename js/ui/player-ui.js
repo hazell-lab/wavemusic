@@ -4,7 +4,7 @@
 
 import { $, html, raw, setText, prefersReducedMotion } from "../core/dom.js";
 import { formatTime, plural } from "../core/format.js";
-import { getSong, artistName, artistHref, albumTitle, lyricsUrlFor, paletteFor, CHART } from "../data/catalogue.js";
+import { getSong, artistName, artistHref, albumTitle, albumHref, lyricsUrlFor, paletteFor, CHART } from "../data/catalogue.js";
 import { artworkFor, previewFor } from "../data/apple.js";
 import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
@@ -170,8 +170,8 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.sub.innerHTML = String(
       html`<a href="${artistHref(song)}" data-action="close-deck-link">${artistName(song)}</a>
         <span aria-hidden="true">·</span>
-        ${song.album
-          ? html`<a href="#album/${song.album}" data-action="close-deck-link">${albumTitle(song)}</a>`
+        ${(song.album || song.record) && albumHref(song)
+          ? html`<a href="${albumHref(song)}" data-action="close-deck-link">${albumTitle(song)}</a>`
           : html`<span>${song.record && song.record !== "Single" ? song.record : "Single" + (song.year ? ", " + song.year : "")}</span>`}`
     );
     setArt(el.art, artworkFor(song.cover, 600) || DEFAULT_COVER, "Cover of " + albumTitle(song) + " by " + artistName(song), direction);

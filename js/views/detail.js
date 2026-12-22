@@ -5,8 +5,8 @@ import { plural, decadeOf } from "../core/format.js";
 import * as C from "../data/catalogue.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { artistUrlFor } from "../data/apple.js";
-import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength } from "./parts.js";
+import { artistUrlFor, fullAlbumHref, fullArtistHref } from "../data/apple.js";
+import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength, shareButton, addAllButton, appleLink } from "./parts.js";
 
 // the year links to everything from its decade
 function yearLink(year) {
@@ -37,11 +37,8 @@ function genreLink(genreName) {
   return g ? html`<a href="#category/${g.id}">${g.title}</a>` : genreName;
 }
 
-const shareButton = html`<button class="btn" type="button" data-action="share">${ico("share")}<span>Share</span></button>`;
-
-function addAllButton(ids) {
-  return html`<button class="btn" type="button" data-action="add-ids-to-playlist" data-ids="${ids.join(",")}">${ico("listPlus")}<span>Add to playlist</span></button>`;
-}
+// the built-in records hold a few chosen songs, so they lead to the rest
+const fullLink = (href, label) => (href ? html`<a class="btn" href="${href}">${ico("disc")}<span>${label}</span></a>` : "");
 
 function moreFromArtist(artistId, excludeId) {
   const albums = C.albumsOfArtist(artistId).filter((a) => a.id !== excludeId);
@@ -88,7 +85,7 @@ export function renderAlbum(ctx, id) {
         disc: ids,
         actions: html`${playButton(ids, item.title)}
           ${ids.length > 1 ? playButton(ids, item.title, { label: "Shuffle", shuffle: true, primary: false }) : ""}
-          ${addAllButton(ids)}${shareButton}`
+          ${addAllButton(ids)}${album ? fullLink(fullAlbumHref(ids[0]), "Full album") : ""}${shareButton}`
       })}
       ${trackList({ id: "album", ids, source: item.title, variant: album ? "album" : "default", here: id, ctx: ctx.track })}
       ${linerNotes(item, artist, songs, genre)}
@@ -120,9 +117,8 @@ export function renderArtist(ctx, id) {
           ${ids.length > 1 ? playButton(ids, artist.name, { label: "Shuffle all", shuffle: true, primary: false }) : ""}
           <button class="btn follow-btn${following ? " is-on" : ""}" type="button" data-action="follow" data-id="${id}"
             aria-pressed="${following ? "true" : "false"}">${ico(following ? "check" : "plus")}<span>${following ? "Following" : "Follow"}</span></button>
-          ${artistUrlFor(artist.id)
-            ? html`<a class="btn" href="${artistUrlFor(artist.id)}" target="_blank" rel="noopener noreferrer">${ico("externalLink")}<span>Apple Music</span></a>`
-            : ""}`
+          ${fullLink(fullArtistHref(artist.id), "All songs and albums")}
+          ${appleLink(artistUrlFor(artist.id))}`
       })}
       <section class="section" aria-labelledby="artist-top">
         ${sectionHead("Popular", { id: "artist-top", kicker: "Ranked by the WaveMusic chart" })}

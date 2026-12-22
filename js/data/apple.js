@@ -33,6 +33,17 @@ export const previewFor = (songId) => (TRACKS.get(Number(songId)) || getFound(Nu
 export const appleUrlFor = (songId) => (TRACKS.get(Number(songId)) || getFound(Number(songId)) || {}).url || "";
 export const artistUrlFor = (artistId) => ARTIST_URLS.get(artistId) || "";
 
+// the page of the whole record or the artist on apple music, read from their links
+const lastNumber = (url) => (/\/(\d+)(?:\?|$)/.exec(url) || [])[1];
+export function fullAlbumHref(songId) {
+  const id = lastNumber(appleUrlFor(songId));
+  return id ? "#album/apple-" + id : "";
+}
+export function fullArtistHref(artistId) {
+  const id = lastNumber(artistUrlFor(artistId));
+  return id ? "#artist/apple-" + id : "";
+}
+
 // index the api results by song, artist and cover. a new lookup replaces the old one
 function applyResults(results) {
   TRACKS.clear();

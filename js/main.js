@@ -13,7 +13,7 @@ import { injectIcons } from "./ui/icons.js";
 import { hydrateArtwork, watchImages } from "./ui/artwork.js";
 import { resetLists, syncTrackStates, syncUnavailable, syncLikeButtons } from "./ui/track-list.js";
 import { syncRails, watchRails, railPositions, restoreRails } from "./ui/rails.js";
-import { watchMorph, morphTo } from "./ui/morph.js";
+import { watchMorph, morphTo, whenStill } from "./ui/morph.js";
 import { createPlayerUI } from "./ui/player-ui.js";
 import { toast, announce, undoLast, closeMenu, wireMenu, wireDialog } from "./ui/overlays.js";
 import { wireKeyboard, createShortcutSetting } from "./ui/keyboard.js";
@@ -21,6 +21,8 @@ import * as home from "./views/home.js";
 import * as browse from "./views/browse.js";
 import { renderLibrary, renderLiked, renderRecent, renderMine } from "./views/library.js";
 import { renderAlbum, renderArtist, renderCollection } from "./views/detail.js";
+import { renderAppleAlbum, renderAppleArtist } from "./views/apple.js";
+import { appleIdOf, createApplePages } from "./data/apple-pages.js";
 import { createDialogs } from "./app/dialogs.js";
 import { createActions } from "./app/actions.js";
 import { wireSearch } from "./app/search-wiring.js";
@@ -83,8 +85,28 @@ const ROUTES = {
   recent: (ctx) => renderRecent(ctx),
   mine: (ctx, param) => renderMine(ctx, param),
   playlist: (ctx, param) => renderCollection(ctx, param),
-  album: (ctx, param) => renderAlbum(ctx, param),
-  artist: (ctx, param) => renderArtist(ctx, param)
+  album: (ctx, param) => (appleIdOf(param) ? renderAppleAlbum(ctx, param) : renderAlbum(ctx, param)),
+  artist: (ctx, param) => (appleIdOf(param) ? renderAppleArtist(ctx, param) : renderArtist(ctx, param))
+};
+
+// pages looked up on apple music are drawn again when the answer arrives
+const applePages = createApplePages({
+  async onChange(kind, param) {
+    await whenStill();
+    const route = router.current;
+    if (route.name === kind && route.param === param) router.refresh();
+  }
+});
+// a built-in record or artist drawn before apple's links arrived gets its buttons to them
+async function addAppleLinks() {
+  const drawn = router.current;
+  if (!drawn || (drawn.name !== "album" && drawn.name !== "artist") || appleIdOf(drawn.param)) return;
+  await whenStill();
+  const route = router.current;
+  if (route.name === drawn.name && route.param === drawn.param) router.refresh();
+}
+const wantPage = (route, options) => {
+  if (route.name === "album" || route.name === "artist") applePages.want(route.name, route.param, options);
 };
 
 const NAV_GROUP = { home: "home", search: "search", category: "search", library: "library", liked: "library", recent: "library", mine: "library" };
@@ -94,6 +116,7 @@ function context() {
   return {
     lib: library.store.get(),
     library,
+    page: applePages.get,
     apple: (query) => (search ? search.apple(query) : { status: "loading", ids: [] }),
     track: { isLiked: library.isLiked, currentId: state.current, status: state.status, isUnavailable }
   };
@@ -103,6 +126,7 @@ function context() {
 function focusKey(el) {
   if (!el || el === document.body || !view.contains(el)) return null;
   if (el.id) return "#" + CSS.escape(el.id);
+  if (el.matches("[data-focus-target]")) return "[data-focus-target]";
   if (el.type === "radio") return 'input[name="' + CSS.escape(el.name) + '"][value="' + CSS.escape(el.value) + '"]';
   const parts = ["action", "id", "list", "pos", "key"]
     .filter((k) => el.dataset[k] !== undefined)
@@ -180,6 +204,7 @@ function renderPage(route, options, travelling, back) {
   syncTrackStates(view, { currentId: now.current, status: now.status });
   updateNav(route.name);
   if (search) search.onRender(route);
+  wantPage(route);
   if (route.unknown) toast("That page does not exist, so here is Listen.");
 
   if (keep) {
@@ -219,7 +244,7 @@ function updateNav(name) {
 search = wireSearch({ view, router, context, markCachedImages });
 const shortcutSetting = createShortcutSetting(storage);
 const dialogs = createDialogs({ library, router, shortcutSetting });
-createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable });
+createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage: () => wantPage(router.current, { again: true }) });
 const renderBanner = createBanner(document.getElementById("catalogue-banner"));
 
 // store subscriptions
@@ -261,6 +286,7 @@ catalogueStore.subscribe((next, prev) => {
     hydrateArtwork(document);
     syncUnavailable(view, isUnavailable);
     ui.refresh();
+    addAppleLinks();
   }
 });
 

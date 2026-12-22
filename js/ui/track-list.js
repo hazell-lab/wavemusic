@@ -3,7 +3,7 @@
 
 import { html, raw } from "../core/dom.js";
 import { pad2 } from "../core/format.js";
-import { getSong, artistName, albumTitle, chartRank } from "../data/catalogue.js";
+import { getSong, artistName, albumTitle, albumHref, chartRank } from "../data/catalogue.js";
 import { songArt } from "./artwork.js";
 import { icon } from "./icons.js";
 
@@ -44,8 +44,8 @@ function trackRow({ listId, songId, pos, variant, note, here, ctx, reorder = fal
   const number = variant === "chart" ? pad2(pos + 1) : String(pos + 1);
   // a single has its own page, and its link says which single it is
   const record = song.album || (song.record && song.record !== "Single") ? albumTitle(song) : html`Single<span class="sr-only">, ${song.title}</span>`;
-  // songs found on apple music have no record page here, so theirs is plain text
-  const album = here === song.cover || song.record ? html`<span class="track-album">${record}</span>` : html`<a class="track-album" href="#album/${song.album || song.cover}">${record}</a>`;
+  const href = here === song.cover ? "" : albumHref(song);
+  const album = !href ? html`<span class="track-album">${record}</span>` : html`<a class="track-album" href="${href}">${record}</a>`;
   const extra = note ? note(song.id, pos) : "";
   // outside the chart itself, chart songs carry their place, in words as well as number
   const rank = variant === "chart" ? 0 : chartRank(song.id);

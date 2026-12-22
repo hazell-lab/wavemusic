@@ -2,10 +2,10 @@
 
 import { html } from "../core/dom.js";
 import { plural, timeAgo } from "../core/format.js";
-import { getSong, getArtist, getAlbum, getSingle } from "../data/catalogue.js";
+import { getSong, getArtist, getAlbum, getSingle, albumHref } from "../data/catalogue.js";
 import { mosaicArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { pageHead, sectionHead, emptyState, playButton, hero, notFound, ico, fullLength, rail, railButtons, albumTile, singleTile, artistTile } from "./parts.js";
+import { pageHead, sectionHead, emptyState, playButton, hero, notFound, ico, fullLength, rail, railButtons, albumTile, singleTile, artistTile, foundRecordTile } from "./parts.js";
 
 const totalLength = (ids) => fullLength(ids.map(getSong));
 
@@ -39,6 +39,7 @@ function recentRecords(history) {
     const single = album ? null : getSingle(song.cover);
     if (album) out.push(albumTile(album));
     else if (single) out.push(singleTile(single));
+    else if (albumHref(song)) out.push(foundRecordTile(song));
   });
   return out.slice(0, 12);
 }

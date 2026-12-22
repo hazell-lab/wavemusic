@@ -10,7 +10,7 @@ import { wireReorder } from "../ui/reorder.js";
 import { scrollRail } from "../ui/rails.js";
 import { idsFrom, songName } from "./shared.js";
 
-export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable }) {
+export function createActions({ view, player, library, router, ui, dialogs, search, storage, isUnavailable, retryPage }) {
   function playFromList(listId, pos) {
     const list = getList(listId);
     if (!list) return;
@@ -63,9 +63,8 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
       { label: "Add to playlist…", icon: "plus", run: () => dialogs.addToPlaylist([songId]) },
       "separator"
     ];
-    // songs found on apple music have no record page here
-    if (song.album) items.push({ label: "Go to album", icon: "album", run: () => router.go("#album/" + song.album) });
-    else if (!song.record) items.push({ label: "Go to single", icon: "album", run: () => router.go("#album/" + song.cover) });
+    const album = C.albumHref(song);
+    if (album) items.push({ label: C.albumTitle(song) === "Single" ? "Go to single" : "Go to album", icon: "album", run: () => router.go(album) });
     const artist = C.artistHref(song);
     items.push({ label: artist.startsWith("#artist") ? "Go to artist" : "More by " + song.by, icon: "user", run: () => router.go(artist) });
     items.push({ label: "Find lyrics on Genius", icon: "lyrics", run: () => window.open(C.lyricsUrlFor(songId), "_blank", "noopener") });
@@ -215,6 +214,7 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
     "retry-catalogue": () => loadCatalogue({ storage }),
     share: () => share(),
     shortcuts: () => dialogs.shortcuts(),
+    "retry-page": () => retryPage(),
     "jump-apple": () => search.jumpToApple(),
     "retry-apple": () => search.retryApple(),
     "clear-search": () => search.clear(),

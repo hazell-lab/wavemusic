@@ -8,6 +8,10 @@ export const canMorph = () => typeof document.startViewTransition === "function"
 const NAME = "cover";
 let source = null;
 let latest = 0;
+let moving = Promise.resolve();
+
+// resolves once no cover is travelling, so a page is not redrawn under one
+export const whenStill = () => moving;
 
 export function watchMorph(view) {
   view.addEventListener("click", (event) => {
@@ -47,7 +51,9 @@ export function morphTo(view, render) {
     }
   });
   transition.ready.catch(() => {});
-  transition.finished.finally(() => {
-    if (to) to.style.viewTransitionName = "";
-  });
+  moving = transition.finished
+    .catch(() => {})
+    .then(() => {
+      if (to) to.style.viewTransitionName = "";
+    });
 }

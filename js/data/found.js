@@ -38,6 +38,7 @@ export function songFromApple(row, now = Date.now()) {
     id: row.trackId,
     title,
     by,
+    artistId: isId(row.artistId) ? row.artistId : 0,
     record: / - Single$/.test(record) ? "Single" : record || "Single",
     cover: "apple-" + (isId(row.collectionId) ? row.collectionId : row.trackId),
     length: formatTime((Number(row.trackTimeMillis) || 0) / 1000),
@@ -50,10 +51,17 @@ export function songFromApple(row, now = Date.now()) {
   };
 }
 
+export function rememberCover(coverKey, art) {
+  if (art) covers.set(coverKey, art);
+}
+
 export function remember(song) {
   songs.set(song.id, song);
-  if (song.art) covers.set(song.cover, song.art);
+  rememberCover(song.cover, song.art);
 }
+
+// any known found song that passes a test, to name a page before it has loaded
+export const foundWhere = (test) => [...songs.values()].find(test) || null;
 
 // a saved record is checked before it is trusted, like everything from storage
 function isSound(song) {
@@ -66,7 +74,9 @@ function isSound(song) {
     song.art === link(song.art) &&
     song.url === link(song.url) &&
     Number.isFinite(song.year) &&
-    Number.isFinite(song.at)
+    Number.isFinite(song.at) &&
+    // songs saved before artist pages existed have no artist id
+    (song.artistId === undefined || Number.isInteger(song.artistId))
   );
 }
 

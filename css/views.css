@@ -837,6 +837,42 @@ a.track-album:hover {
     linear-gradient(180deg, color-mix(in oklab, var(--hero-deep) 75%, transparent), transparent 92%);
 }
 
+/* records from apple music are lit by their own cover, kept dim enough for the
+   text to stay at 4.5:1 over a white one */
+
+.hero-lit .kicker,
+.hero-lit .hero-meta {
+  color: var(--paper-2);
+}
+
+.hero-light {
+  position: absolute;
+  inset: calc(-1 * var(--space-6)) calc(-1 * var(--gutter)) 0;
+  z-index: calc(var(--z-base) - 1);
+  overflow: hidden;
+  opacity: 0.4;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent);
+  mask-image: linear-gradient(180deg, #000 30%, transparent);
+}
+
+.hero-light img {
+  position: absolute;
+  inset: -20%;
+  width: 140%;
+  max-width: none;
+  height: 140%;
+  object-fit: cover;
+  filter: blur(56px) brightness(0.55) saturate(1.4);
+}
+
+.apple-label {
+  max-width: 70ch;
+  margin-top: var(--space-5);
+  font: 450 13px/1.5 var(--font-ui);
+  color: var(--paper-3);
+}
+
 /* sleeve notes under an album */
 
 .liner {

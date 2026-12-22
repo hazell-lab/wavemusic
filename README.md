@@ -69,6 +69,7 @@ The design is led by artwork and set out like a magazine: large titles, reading 
 
 **Album and artist pages**
 - Each header takes its light from the record's own palette.
+- Any album or artist found on Apple Music has a page too, with every song that has a preview and the artist's albums, singles and EPs. The built-in ones link to their full versions.
 - The year and genre link to that decade and that genre.
 - Songs on the chart carry their place ("No. 5") in every track list outside the chart.
 - Albums end with short sleeve notes: artist, release year, genre, running time and where its songs sit on the chart.
@@ -125,6 +126,7 @@ wavemusic/
 │   │   ├── catalogue-data.js the static data: songs, albums, artists, chart, collections, genres
 │   │   ├── catalogue.js    lookups, decades and "songs like this" over that data
 │   │   ├── found.js        songs found on Apple Music, saved once the library or queue holds them
+│   │   ├── apple-pages.js  looks up an album or artist on Apple Music when its page is opened
 │   │   └── apple.js        loads previews and artwork from the iTunes API into its own maps, with a cache
 │   ├── player/
 │   │   ├── audio-engine.js wraps the single <audio> element
@@ -205,7 +207,7 @@ Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/page
 npm test
 ```
 
-77 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
+92 unit tests run in Node with no browser and no dependencies. A small fake `<audio>` element and an in-memory storage stand in for the browser.
 
 | File | What it covers |
 |---|---|
@@ -214,6 +216,8 @@ npm test
 | `player.test.js` | play, pause and toggle; auto-skip of failed tracks with a stop after one pass; repeat one and all; restart versus previous; session save and paused restore; Media Session calls |
 | `library.test.js` | likes, follows, playlist name rules, free names for saved collections (also at the 60-character limit), duplicates, reordering, undoing a removal, history limits, cleaning bad stored data, migrating old likes |
 | `search.test.js` | accent and case folding, ranking, genre and decade filters, empty queries, decade counts, "songs like this", and checks that every song points at a real album, artist and genre |
+| `apple-search.test.js` | reading Apple's search answers, waiting for a pause in typing, trying again after a failure, and saving found songs |
+| `apple-pages.test.js` | reading Apple's albums and artists, track order, missing and failed pages, and looking each page up once |
 | `router.test.js` | reading and writing routes with a query, broken escapes |
 | `places.test.js` | going back, going forward and reloading return to where a page was left |
 | `waveform.test.js` | measuring loudness, silence, fetching a preview once, and failing or slow connections giving a plain bar |
@@ -321,7 +325,7 @@ Other features it relies on, all available at those versions: `<dialog>`, `inert
 
 - **Previews only.** Apple's API provides 30-second previews. Full tracks are not available.
 - **Needs the internet** for audio and artwork. After one visit the app itself opens offline, and the last catalogue lookup is reused, but previews and artwork come from Apple and still need a connection. If the catalogue can't load, the app says so and offers a retry.
-- **Fixed catalogue.** The 63 built-in songs are listed in `js/data/catalogue-data.js`. The home page, genres, decades, albums and artist pages cover only these. Songs found on Apple Music have no album or artist page yet.
+- **Fixed catalogue.** The 63 built-in songs are listed in `js/data/catalogue-data.js`. The home page, genres, decades, albums and artist pages cover only these. Albums and artists found on Apple Music are looked up when their page is opened, so those pages need the internet.
 - **Limited searches.** Apple allows only a small number of searches a minute. The app waits for a pause in typing and remembers recent answers, and shows a retry button when Apple does not answer.
 - **Data stays in one browser.** Likes, playlists and history live in `localStorage`. There are no accounts and no sync.
 - **No artist photos.** The API does not provide them, so artist pages use album artwork with a caption saying which album it is.

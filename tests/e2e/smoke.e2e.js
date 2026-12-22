@@ -40,8 +40,8 @@ const LOOKUP = Buffer.from(
       trackId: s.appleId,
       previewUrl: FAKE + "/preview/" + s.id + ".wav",
       artworkUrl100: FAKE + "/art/" + s.cover + "/100x100bb.png",
-      trackViewUrl: FAKE + "/track/" + s.id,
-      artistViewUrl: FAKE + "/artist/" + s.artist
+      trackViewUrl: FAKE + "/album/" + (800000000 + s.id) + "?i=" + s.appleId,
+      artistViewUrl: FAKE + "/artist/" + (810000000 + s.id) + "?uo=4"
     }))
   })
 );
@@ -65,6 +65,30 @@ const FOUND = Buffer.from(
   JSON.stringify({ results: [found(FOUND_IDS[0], "Zebra Crossing", "Far Away"), found(900000003, "Zebra crossing", "The Hits"), found(FOUND_IDS[1], "Zebra <b>Two</b>", "Zebra Two - Single")] })
 );
 let appleDown = false;
+
+// a record and an artist that have pages of their own
+const RECORD = 900001000;
+const MAKER = 900002000;
+const ofRecord = (n, name) => ({ ...found(900000010 + n, name, "Open Water"), wrapperType: "track", collectionId: RECORD, artistId: MAKER, artistName: "Page Artist", trackNumber: n, discNumber: 1 });
+const RECORD_ROW = {
+  wrapperType: "collection",
+  collectionId: RECORD,
+  artistId: MAKER,
+  collectionName: "Open Water",
+  artistName: "Page Artist",
+  trackCount: 3,
+  releaseDate: "2022-01-01T00:00:00Z",
+  artworkUrl100: FAKE + "/art/record/100x100bb.png"
+};
+const MAKER_ROW = { wrapperType: "artist", artistId: MAKER, artistName: "Page Artist", primaryGenreName: "Pop", artistLinkUrl: FAKE + "/maker" };
+const TRACKS = [ofRecord(2, "Second Wave"), ofRecord(1, "First Wave")];
+
+function answerFor(url) {
+  if (url.includes("/search")) return url.includes("term=wave") ? TRACKS : /term=(zebra|love)/.test(url) ? JSON.parse(FOUND).results : [];
+  if (url.includes("id=" + RECORD)) return [RECORD_ROW, ...TRACKS];
+  if (url.includes("id=" + MAKER)) return url.includes("entity=album") ? [MAKER_ROW, RECORD_ROW, { ...RECORD_ROW, collectionId: RECORD + 1, collectionName: "Drop - Single" }] : [MAKER_ROW, ...TRACKS];
+  return url.includes("entity=") ? [] : null;
+}
 
 let server = null;
 let browser = null;
@@ -97,12 +121,13 @@ async function fakeApple(p) {
     let type = "image/png";
     let responseCode = 200;
     const responseHeaders = [{ name: "Access-Control-Allow-Origin", value: "*" }];
-    if (url.includes("itunes.apple.com/search")) {
+    const results = url.includes("itunes.apple.com") ? answerFor(url) : null;
+    if (results) {
       if (appleDown) {
         p.send("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {});
         return;
       }
-      body = /term=(zebra|love)/.test(url) ? FOUND : Buffer.from('{"results":[]}');
+      body = Buffer.from(JSON.stringify({ results }));
       type = "application/json";
     } else if (url.includes("itunes.apple.com")) {
       body = LOOKUP;
@@ -342,6 +367,55 @@ test("a search with built-in results offers a way down to the apple music songs"
   assert.ok(await page.eval(`document.querySelectorAll('[data-list="results-songs"] .track').length > 0`));
   await click("#apple-jump");
   await page.waitFor(`document.activeElement.id === "results-apple" && document.activeElement.getBoundingClientRect().top < innerHeight`, { what: "the apple music heading" });
+});
+
+test("a found song leads to its album and artist pages", { skip }, async () => {
+  await page.hash("#search?q=wave");
+  await page.waitFor(`document.querySelector('[data-list="results-apple"] a.track-album')`, { what: "the found songs" });
+  await click('[data-list="results-apple"] a.track-album');
+  await page.waitFor(`document.querySelectorAll('[data-list="album"] .track').length === 2`, { what: "the album page" });
+  assert.equal(await page.eval(`location.hash`), "#album/apple-" + RECORD);
+  assert.equal(await page.eval(`document.title`), "Open Water by Page Artist · WaveMusic");
+  assert.deepEqual(await page.eval(`[...document.querySelectorAll('[data-list="album"] .track-title')].map((t) => t.textContent)`), ["First Wave", "Second Wave"]);
+  assert.match(await page.eval(`document.querySelector(".hero-meta").textContent`), /2 songs.*1 song without a preview/);
+  assert.ok(await page.eval(`document.activeElement.matches(".hero-title")`), "focus stays on the heading when the answer arrives");
+
+  await click(".hero-byline a");
+  await page.waitFor(`document.querySelector("#artist-albums")`, { what: "the artist page" });
+  assert.equal(await page.eval(`document.querySelector(".hero-title").textContent`), "Page Artist");
+  assert.equal(await page.eval(`document.querySelectorAll('[data-list="artist-top"] .track').length`), 2);
+  assert.equal(await page.eval(`document.querySelector('[aria-labelledby="artist-singles"] .tile-title').textContent`), "Drop");
+  assert.equal(await page.eval(`document.querySelector('[aria-labelledby="artist-albums"] .tile-link').getAttribute("href")`), "#album/apple-" + RECORD);
+
+  // opened from a link, with nothing known beforehand
+  await page.hash("#album/apple-" + RECORD);
+  await page.reload();
+  await page.waitFor(`document.querySelectorAll('[data-list="album"] .track').length === 2`, { what: "the album after a reload" });
+  await page.hash("#album/apple-12345");
+  await page.waitFor(`document.title === "Not found · WaveMusic"`, { what: "the not found page" });
+
+  appleDown = true;
+  await page.hash("#artist/apple-900002001");
+  await page.waitFor(`document.querySelector('[data-action="retry-page"]')`, { what: "the retry button" });
+  appleDown = false;
+  await click('[data-action="retry-page"]');
+  await page.waitFor(`document.title === "Not found · WaveMusic"`, { what: "an answer after trying again" });
+});
+
+test("built-in records and artists lead to the full ones", { skip }, async () => {
+  await page.hash("#album/after-hours");
+  await page.waitFor(`document.querySelector(".hero-title").textContent === "After Hours"`, { what: "the built-in album" });
+  assert.match(await page.eval(`[...document.querySelectorAll(".hero-actions a")].find((a) => a.textContent.includes("Full album")).getAttribute("href")`), /^#album\/apple-\d+$/);
+  await page.hash("#artist/the-weeknd");
+  await page.waitFor(`document.querySelector(".hero-title").textContent === "The Weeknd"`, { what: "the built-in artist" });
+  assert.match(await page.eval(`[...document.querySelectorAll(".hero-actions a")].find((a) => a.textContent.includes("All songs and albums")).getAttribute("href")`), /^#artist\/apple-\d+$/);
+});
+
+test("a built-in record opened first gets its full album link once apple answers", { skip }, async () => {
+  await page.hash("#album/after-hours");
+  await page.eval(`localStorage.removeItem("wavemusic.apple.v1"); true`);
+  await page.reload();
+  await page.waitFor(`[...document.querySelectorAll(".hero-actions a")].some((a) => a.textContent.includes("Full album"))`, { what: "the full album link on a first visit" });
 });
 
 test("when apple music does not answer, the built-in results stay and it can be tried again", { skip }, async () => {

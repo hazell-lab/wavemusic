@@ -37,9 +37,16 @@ export function artistName(song) {
   return artist ? artist.name : (song && song.by) || "Unknown artist";
 }
 
-// the page for a song's artist. a found song has none of its own, so it leads to
-// the built-in artist of that name, or to a search for them
+// the page for a song's record, or "" when apple names none
+export function albumHref(song) {
+  if (song.record) return song.cover === "apple-" + song.id ? "" : "#album/" + song.cover;
+  return "#album/" + (song.album || song.cover);
+}
+
+// the page for a song's artist. a found song whose artist has no id leads to the
+// built-in artist of that name, or to a search for them
 export function artistHref(song) {
+  if (song.artistId) return "#artist/apple-" + song.artistId;
   const artist = getArtist(song.artist) || ARTISTS.find((a) => a.name === song.by);
   return artist ? "#artist/" + artist.id : "#search?q=" + encodeURIComponent(song.by);
 }

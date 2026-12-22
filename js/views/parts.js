@@ -4,7 +4,7 @@ import { html, raw } from "../core/dom.js";
 import { formatTotal, parseLength } from "../core/format.js";
 import { icon } from "../ui/icons.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
-import { getArtist, songsOfAlbum } from "../data/catalogue.js";
+import { getArtist, songsOfAlbum, albumHref } from "../data/catalogue.js";
 
 export const ico = (name) => raw(icon(name));
 
@@ -72,6 +72,35 @@ export function singleTile(single, sub) {
   });
 }
 
+// a record on apple music. its songs are only known once its page is open
+export function appleAlbumTile(album) {
+  return tile({
+    href: "#album/" + album.id,
+    art: coverArt(album.id, { size: 300 }),
+    title: album.title,
+    sub: album.year + (album.kind === "Album" ? "" : " · " + album.kind)
+  });
+}
+
+// the record a found song came from
+export function foundRecordTile(song) {
+  return tile({
+    href: albumHref(song),
+    art: coverArt(song.cover, { size: 300 }),
+    title: song.record === "Single" ? song.title : song.record,
+    sub: song.by
+  });
+}
+
+export const shareButton = html`<button class="btn" type="button" data-action="share">${ico("share")}<span>Share</span></button>`;
+
+export function addAllButton(ids) {
+  return html`<button class="btn" type="button" data-action="add-ids-to-playlist" data-ids="${ids.join(",")}">${ico("listPlus")}<span>Add to playlist</span></button>`;
+}
+
+export const appleLink = (url) =>
+  url ? html`<a class="btn" href="${url}" target="_blank" rel="noopener noreferrer">${ico("externalLink")}<span>Apple Music</span></a>` : "";
+
 export function collectionTile(collection) {
   return tile({
     href: "#playlist/" + collection.id,
@@ -128,9 +157,10 @@ export const record = (songIds) =>
   html`<span class="record" data-songs="${songIds.join(",")}" aria-hidden="true"></span>`;
 
 // the big header on detail pages
-export function hero({ art, kicker, title, byline = "", meta = "", description = "", actions = "", tint = "", deep = "", round = false, disc = null }) {
+export function hero({ art, kicker, title, byline = "", meta = "", description = "", actions = "", tint = "", deep = "", light = "", round = false, disc = null }) {
   const style = (tint ? "--hero-tint:" + tint + ";" : "") + (deep ? "--hero-deep:" + deep + ";" : "");
-  return html`<header class="hero${round ? " hero-round" : ""}${disc ? " hero-disc" : ""}${deep ? " hero-coloured" : ""}"${style ? html` style="${style}"` : ""}>
+  return html`<header class="hero${round ? " hero-round" : ""}${disc ? " hero-disc" : ""}${deep ? " hero-coloured" : ""}${light ? " hero-lit" : ""}"${style ? html` style="${style}"` : ""}>
+    ${light ? html`<span class="hero-light" aria-hidden="true"><img src="${light}" alt=""></span>` : ""}
     <div class="hero-art">${art}${disc ? record(disc) : ""}</div>
     <div class="hero-text">
       <p class="kicker">${kicker}</p>
