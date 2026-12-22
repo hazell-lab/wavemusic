@@ -45,9 +45,7 @@
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  font: 500 var(--text-label)/1 var(--font-mono);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
   transition: color var(--medium);
 }
@@ -196,7 +194,7 @@
 
 .deck-title {
   grid-area: title;
-  font: 400 28px/1.12 var(--font-display);
+  font: 600 28px/1.12 var(--font-display);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -332,9 +330,7 @@
 }
 
 .seek-note {
-  font: 500 var(--text-label)/1 var(--font-mono);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -490,7 +486,7 @@
 }
 
 .up-next-count {
-  font: 400 var(--text-label)/1 var(--font-mono);
+  font: 450 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -751,7 +747,7 @@
 }
 
 .mini-title {
-  font: 400 18px/1.25 var(--font-display);
+  font: 600 18px/1.25 var(--font-display);
 }
 
 .mini-artist {
@@ -1063,7 +1059,7 @@
   .is-room .deck-title {
     font-size: clamp(40px, 4.6vw, 84px);
     line-height: 0.98;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.028em;
   }
 
   .is-room .deck-sub {

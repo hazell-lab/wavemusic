@@ -56,12 +56,12 @@
 }
 
 .wordmark-text {
-  font: 500 24px/1 var(--font-display);
+  font: 600 24px/1 var(--font-display);
   letter-spacing: -0.015em;
 }
 
 .wordmark-text em {
-  font-style: italic;
+  font-style: normal;
   color: var(--paper-2);
 }
 
@@ -373,7 +373,7 @@
 }
 
 .dialog-title {
-  font: 500 var(--display-s)/1.2 var(--font-display);
+  font: 600 var(--display-s)/1.2 var(--font-display);
   letter-spacing: -0.01em;
 }
 
@@ -396,9 +396,7 @@
 .field-label {
   display: block;
   margin-bottom: 8px;
-  font: 500 var(--text-label)/1 var(--font-mono);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -456,7 +454,7 @@
 }
 
 .pick-meta {
-  font: 500 12px/1 var(--font-mono);
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
   white-space: nowrap;
 }
@@ -552,9 +550,7 @@
   min-height: 36px;
   padding: 0 12px;
   border-radius: 4px;
-  font: 600 var(--text-label)/1 var(--font-mono);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: 600 var(--text-label)/1 var(--font-ui);
   color: var(--ink-0);
   background: rgba(12, 11, 10, 0.08);
 }

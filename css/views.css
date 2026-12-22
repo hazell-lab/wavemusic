@@ -10,8 +10,8 @@
 }
 
 .page-title {
-  font: 400 var(--display-l)/1 var(--font-display);
-  letter-spacing: -0.03em;
+  font: 600 var(--display-l)/1 var(--font-display);
+  letter-spacing: -0.028em;
 }
 
 .page-title:focus,
@@ -37,9 +37,7 @@
 }
 
 .dateline {
-  font: 500 var(--text-label)/1 var(--font-mono);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -71,7 +69,7 @@
 }
 
 .section-title {
-  font: 400 var(--display-m)/1.1 var(--font-display);
+  font: 600 var(--display-m)/1.1 var(--font-display);
   letter-spacing: -0.02em;
 }
 
@@ -186,8 +184,8 @@
 
 .feature-title {
   margin: var(--space-4) 0 var(--space-3);
-  font: 400 var(--display-xl)/0.95 var(--font-display);
-  letter-spacing: -0.035em;
+  font: 600 var(--display-xl)/0.95 var(--font-display);
+  letter-spacing: -0.028em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -260,7 +258,7 @@
   width: 2.2em;
   flex: none;
   text-align: right;
-  font: 400 13px/1 var(--font-mono);
+  font: 450 13px/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--paper-3);
 }
@@ -311,7 +309,7 @@
 }
 
 .track-note {
-  font: 400 var(--text-label)/1.2 var(--font-mono);
+  font: 450 var(--text-label)/1.2 var(--font-ui);
   color: var(--paper-3);
   white-space: nowrap;
 }
@@ -325,7 +323,7 @@
 }
 
 .track-time {
-  font: 400 13px/1 var(--font-mono);
+  font: 450 13px/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--paper-3);
   text-align: right;
@@ -440,11 +438,11 @@
   opacity: 0.55;
 }
 
-/* the chart: big serif numbers in two columns on wide screens */
+/* the chart: big numbers in two columns on wide screens */
 
 .tracks-chart .track-num {
   width: 1.9em;
-  font: 400 28px/1 var(--font-display);
+  font: 600 28px/1 var(--font-display);
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
   color: var(--paper-3);
@@ -667,7 +665,7 @@
 }
 
 .collection-title {
-  font: 400 23px/1.15 var(--font-display);
+  font: 600 23px/1.15 var(--font-display);
   letter-spacing: -0.01em;
   transition: color var(--fast);
 }
@@ -686,8 +684,7 @@
 }
 
 .collection-meta {
-  font: 400 var(--text-label)/1.4 var(--font-mono);
-  letter-spacing: 0.04em;
+  font: 450 var(--text-label)/1.4 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -714,7 +711,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px 0;
-  font: 400 clamp(22px, 2.6vw, 30px)/1.25 var(--font-display);
+  font: 600 clamp(22px, 2.6vw, 30px)/1.25 var(--font-display);
 }
 
 .artist-index li {
@@ -740,9 +737,7 @@
 
 .artist-index-genre {
   margin-left: 6px;
-  font: 500 var(--text-label)/1 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
   transform: translateY(-0.9em);
 }
@@ -778,8 +773,8 @@
 
 .hero-title {
   margin: var(--space-3) 0 var(--space-2);
-  font: 400 var(--display-l)/1 var(--font-display);
-  letter-spacing: -0.03em;
+  font: 600 var(--display-l)/1 var(--font-display);
+  letter-spacing: -0.028em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -806,14 +801,13 @@
 
 .hero-meta {
   margin-top: var(--space-3);
-  font: 400 13px/1.55 var(--font-mono);
-  letter-spacing: 0.02em;
+  font: 450 13px/1.55 var(--font-ui);
   color: var(--paper-3);
 }
 
 .artist-figure figcaption {
   margin-top: var(--space-2);
-  font: 400 var(--text-label)/1.4 var(--font-mono);
+  font: 450 var(--text-label)/1.4 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -852,7 +846,7 @@
 
 .liner-title {
   margin-bottom: var(--space-4);
-  font: 400 var(--display-s)/1.2 var(--font-display);
+  font: 600 var(--display-s)/1.2 var(--font-display);
 }
 
 .liner-list {
@@ -888,7 +882,7 @@
 
 .track-rank {
   margin-right: 8px;
-  font: 600 var(--text-label)/1 var(--font-mono);
+  font: 600 var(--text-label)/1 var(--font-ui);
   color: var(--signal);
 }
 
@@ -921,7 +915,7 @@
 }
 
 .empty-title {
-  font: 400 var(--display-s)/1.2 var(--font-display);
+  font: 600 var(--display-s)/1.2 var(--font-display);
   letter-spacing: -0.01em;
 }
 
@@ -974,12 +968,12 @@
 }
 
 .shelf-title {
-  font: 400 23px/1.2 var(--font-display);
+  font: 600 23px/1.2 var(--font-display);
 }
 
 .shelf-meta {
   margin-left: auto;
-  font: 400 13px/1 var(--font-mono);
+  font: 450 13px/1 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -1014,7 +1008,8 @@
   border-bottom: 2px solid var(--rule-strong);
   border-radius: 0;
   background: transparent;
-  font: 400 clamp(20px, 2.6vw, 28px)/1 var(--font-display);
+  font: 500 clamp(20px, 2.6vw, 28px)/1 var(--font-display);
+  text-overflow: ellipsis;
   transition: border-color var(--fast);
 }
 
@@ -1070,8 +1065,7 @@
   padding: 0 14px;
   border: 1px solid var(--rule-strong);
   border-radius: 4px;
-  font: 500 var(--text-label)/1 var(--font-mono);
-  letter-spacing: 0.06em;
+  font: 500 var(--text-label)/1 var(--font-ui);
   color: var(--paper-2);
   transition: background-color var(--fast), color var(--fast), border-color var(--fast);
 }
@@ -1100,8 +1094,7 @@
 
 .browse-summary {
   min-height: 1.5em;
-  font: 400 13px/1.5 var(--font-mono);
-  letter-spacing: 0.04em;
+  font: 450 13px/1.5 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -1131,7 +1124,7 @@
 }
 
 .genre-name {
-  font: 400 var(--display-s)/1.1 var(--font-display);
+  font: 600 var(--display-s)/1.1 var(--font-display);
   transition: transform var(--medium) var(--ease-out);
 }
 
@@ -1141,7 +1134,7 @@
 
 .genre-count {
   padding-right: var(--space-3);
-  font: 400 var(--text-label)/1 var(--font-mono);
+  font: 450 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
 }
 
@@ -1162,7 +1155,7 @@
 }
 
 .decade-name {
-  font: 400 var(--display-m)/1 var(--font-display);
+  font: 600 var(--display-m)/1 var(--font-display);
   font-variant-numeric: lining-nums;
   letter-spacing: -0.01em;
   transition: color var(--fast);
@@ -1174,9 +1167,7 @@
 }
 
 .decade-count {
-  font: 400 var(--text-label)/1 var(--font-mono);
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
+  font: 450 var(--text-label)/1 var(--font-ui);
   color: var(--paper-3);
 }
 

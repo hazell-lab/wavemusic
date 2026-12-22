@@ -2,7 +2,7 @@
 // cover and the app icon. album artwork comes from apple music instead.
 // usage: node scripts/build-art.js
 
-import { writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COLLECTIONS, PALETTES } from "../js/data/catalogue.js";
@@ -26,6 +26,12 @@ function random(seed) {
     return s / 4294967296;
   };
 }
+
+// an svg used as an image cannot see the page's font, so each cover carries the
+// few letters the covers need. a title with a new letter needs a new subset of
+// bricolage grotesque (weight 600)
+const LETTERS = (await readFile(path.join(ROOT, "scripts/cover-letters.woff2"))).toString("base64");
+const COVER_FONT = `<style>@font-face{font-family:"Cover";src:url(data:font/woff2;base64,${LETTERS}) format("woff2")}text{font-family:"Cover","Segoe UI","Helvetica Neue",Arial,sans-serif;font-weight:600}</style>`;
 
 const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -138,16 +144,17 @@ function collectionCover(item, index) {
   const size = lines.some((l) => l.length > 12) ? 50 : 58;
   const baseY = 452 - (lines.length - 1) * (size + 2);
   const text = lines
-    .map((line, i) => `<text x="36" y="${baseY + i * (size + 2)}" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="${size}" fill="#f3eee6" letter-spacing="-1">${escape(line)}</text>`)
+    .map((line, i) => `<text x="36" y="${baseY + i * (size + 2)}" font-size="${size}" fill="#f3eee6" letter-spacing="-1.5">${escape(line)}</text>`)
     .join("\n  ");
-  const label = item.kind === "mix" ? "WAVEMUSIC MIX" : "WAVEMUSIC COLLECTION";
+  const label = item.kind === "mix" ? "WaveMusic mix" : "WaveMusic collection";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="${escape(item.title)}">
+  ${COVER_FONT}
   <rect width="512" height="512" fill="${deep}"/>
   <rect y="330" width="512" height="182" fill="#0c0b0a" opacity="0.35"/>
   ${motif(item, index, primary, highlight, rand)}
   <rect x="36" y="${baseY - size - 26}" width="34" height="3" fill="${primary}"/>
-  <text x="36" y="490" font-family="Consolas, Menlo, monospace" font-size="13" letter-spacing="3" fill="#f3eee6" opacity="0.7">${label}</text>
+  <text x="36" y="490" font-size="22" fill="#f3eee6" opacity="0.7">${label}</text>
   ${text}
 </svg>
 `;
