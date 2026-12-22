@@ -31,6 +31,29 @@ export function browseQuery(query = {}) {
 export const browseHash = (genreId, state) =>
   formatHash(genreId ? "category" : "search", genreId || "", { q: state.q, type: state.type === "all" ? "" : state.type, era: state.era });
 
+// apple music is searched by words, so not inside a genre or a decade
+export const wantsApple = (genreId, { q, type, era }) => !!q.trim() && !genreId && !era && (type === "all" || type === "songs");
+
+// the apple music part of the results. ids leaves out songs already listed above
+function appleSection(ctx, query, { status, ids }) {
+  if (status === "idle") return "";
+  const count = ids.length;
+  if (status === "ready" && !count) return "";
+  return html`<section class="section" aria-labelledby="results-apple">
+    ${sectionHead("On Apple Music", {
+      id: "results-apple",
+      kicker: count ? plural(count, "track") : "",
+      action: playButton(ids, "Apple Music: " + query, { label: "Play these", primary: false })
+    })}
+    ${status === "loading"
+      ? html`<p class="apple-note"><span class="apple-disc" aria-hidden="true"></span>Searching Apple Music…</p>`
+      : status === "error"
+        ? html`<p class="apple-note">Apple Music did not answer. It allows only so many searches a minute, so wait a moment and try again.</p>
+            <button class="btn" type="button" data-action="retry-apple">${ico("search")}<span>Try again</span></button>`
+        : trackList({ id: "results-apple", ids, source: "Apple Music: " + query, ctx: ctx.track })}
+  </section>`;
+}
+
 // a shelf built from what this person liked or played last
 function becauseShelf(ctx) {
   const seedId = (ctx.lib.liked[0] || ctx.lib.history[0] || {}).id;
@@ -122,9 +145,27 @@ export function renderResults(ctx, genreId, state) {
     };
   }
 
+  const words = query.trim();
+  const found = wantsApple(genre && genre.id, { q: query, type, era }) ? ctx.apple(words) : { status: "idle", ids: [] };
+  const listed = new Set(result.songs.map((s) => s.id));
+  const extra = { status: found.status, ids: found.ids.filter((id) => !listed.has(id)) };
+  const apple = appleSection(ctx, words, extra);
+
   const scope = (genre ? " in " + genre.title : "") + (era ? " from the " + era : "");
-  if (!result.total) {
+  if (!result.total && String(apple)) {
     return {
+      summary:
+        extra.status === "loading"
+          ? "Searching Apple Music for “" + words + "”"
+          : extra.status === "error"
+            ? "No results for “" + words + "” yet, because Apple Music did not answer"
+            : plural(extra.ids.length, "result") + " for “" + words + "” on Apple Music",
+      apple,
+      html: html`<div id="apple-results">${apple}</div>`
+    };
+  }
+  if (!result.total) {
+    const empty = {
       summary: query.trim() ? "No results for " + query.trim() + scope : "Nothing" + scope + " for this filter",
       html: emptyState({
         title: query.trim() ? "No matches for “" + query.trim() + "”" + scope + "." : "Nothing" + scope + " matches this filter.",
@@ -132,9 +173,10 @@ export function renderResults(ctx, genreId, state) {
         action: html`<button class="btn" type="button" data-action="reset-browse">${ico("close")}<span>Clear search and filters</span></button>`
       })
     };
+    return { summary: empty.summary, apple: empty.html, html: html`<div id="apple-results">${empty.html}</div>` };
   }
 
-  const summary = plural(result.total, "result") + (query.trim() ? " for “" + query.trim() + "”" : "") + scope;
+  const summary = plural(result.total, "result") + (query.trim() ? " for “" + query.trim() + "”" : "") + scope + (extra.ids.length ? ", and " + plural(extra.ids.length, "more song") + " on Apple Music" : "");
   const songIds = result.songs.map((s) => s.id);
   const parts = [];
 
@@ -166,7 +208,7 @@ export function renderResults(ctx, genreId, state) {
       <div class="wall wall-small">${result.collections.map(collectionTile)}</div>
     </section>`);
   }
-  return { summary, html: html`${parts}` };
+  return { summary, apple, jump: extra.ids.length > 0, html: html`${parts}<div id="apple-results">${apple}</div>` };
 }
 
 export function render(ctx, genreId = "", query = {}) {
@@ -178,7 +220,7 @@ export function render(ctx, genreId = "", query = {}) {
   return {
     title: genre ? genre.title : "Browse",
     html: html`<header class="page-head">
-        <p class="kicker">${genre ? "Genre" : state.era ? "Decade" : "Search the catalogue"}</p>
+        <p class="kicker">${genre ? "Genre" : state.era ? "Decade" : "Search"}</p>
         <h1 class="page-title" tabindex="-1" data-focus-target>${genre ? genre.title : state.era ? "The " + state.era : "Browse"}</h1>
         ${genre ? html`<p class="page-sub">${plural(C.songsOfGenre(genre.genre).length, "song")}, ${plural(C.ARTISTS.filter((a) => a.genre === genre.genre).length, "artist")}</p>` : ""}
       </header>
@@ -203,7 +245,10 @@ export function render(ctx, genreId = "", query = {}) {
         </div>
       </form>
 
-      <p class="browse-summary" id="browse-summary" role="status" aria-live="polite">${results.summary}</p>
+      <div class="browse-status">
+        <p class="browse-summary" id="browse-summary" role="status" aria-live="polite">${results.summary}</p>
+        <button class="text-btn apple-jump" id="apple-jump" type="button" data-action="jump-apple"${results.jump ? "" : raw(" hidden")}>Go to the Apple Music songs</button>
+      </div>
       <div class="browse-results" id="browse-results">${results.html}</div>`
   };
 }

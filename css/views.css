@@ -1098,6 +1098,62 @@ a.track-album:hover {
   color: var(--paper-3);
 }
 
+/* the link's place is kept, so the results do not move when it appears */
+.browse-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  column-gap: var(--space-4);
+}
+
+.browse-status:has(.browse-summary:not(:empty)) {
+  min-height: 40px;
+}
+
+@media (max-width: 719px) {
+  .browse-status:has(.browse-summary:not(:empty)) {
+    min-height: calc(19.5px + var(--tap));
+  }
+}
+
+#apple-results {
+  scroll-margin-top: 72px;
+}
+
+.apple-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 60ch;
+  min-height: 64px;
+  color: var(--paper-2);
+}
+
+/* a small record that turns while apple music is searched */
+.apple-disc {
+  flex: none;
+  width: 28px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--ink-0) 0 8%, var(--signal) 9% 32%, transparent 33%),
+    conic-gradient(var(--ink-3), var(--rule-strong), var(--ink-3) 50%, var(--rule-strong), var(--ink-3));
+  animation: apple-turn 1.4s linear infinite;
+}
+
+@keyframes apple-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-disc {
+    animation: none;
+  }
+}
+
 .browse-results .section:first-child {
   margin-top: var(--space-6);
 }

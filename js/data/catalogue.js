@@ -2,6 +2,7 @@
 
 import { PALETTES, ARTISTS, ALBUMS, SINGLES, SONGS, CHART, COLLECTIONS, GENRES } from "./catalogue-data.js";
 import { decadeOf } from "../core/format.js";
+import { getFound } from "./found.js";
 
 export { PALETTES, ARTISTS, ALBUMS, SINGLES, SONGS, CHART, COLLECTIONS, GENRES } from "./catalogue-data.js";
 
@@ -13,7 +14,8 @@ const SINGLE_MAP = index(SINGLES);
 const COLLECTION_MAP = index(COLLECTIONS);
 const GENRE_MAP = index(GENRES);
 
-export const getSong = (id) => SONG_MAP.get(Number(id)) || null;
+// a built-in song, or one found on apple music
+export const getSong = (id) => SONG_MAP.get(Number(id)) || getFound(Number(id));
 export const getArtist = (id) => ARTIST_MAP.get(id) || null;
 
 // a lyrics search on genius for a song. guest names in brackets are left out,
@@ -22,7 +24,7 @@ export function lyricsUrlFor(songId) {
   const song = getSong(songId);
   if (!song) return "";
   const title = song.title.replace(/\s*\((with|feat\.?)\s[^)]*\)/i, "");
-  return "https://genius.com/search?q=" + encodeURIComponent(getArtist(song.artist).name + " " + title);
+  return "https://genius.com/search?q=" + encodeURIComponent(artistName(song) + " " + title);
 }
 export const getAlbum = (id) => ALBUM_MAP.get(id) || null;
 export const getSingle = (id) => SINGLE_MAP.get(id) || null;
@@ -32,11 +34,19 @@ export const genreByName = (name) => GENRES.find((g) => g.genre === name) || nul
 
 export function artistName(song) {
   const artist = song && getArtist(song.artist);
-  return artist ? artist.name : "Unknown artist";
+  return artist ? artist.name : (song && song.by) || "Unknown artist";
+}
+
+// the page for a song's artist. a found song has none of its own, so it leads to
+// the built-in artist of that name, or to a search for them
+export function artistHref(song) {
+  const artist = getArtist(song.artist) || ARTISTS.find((a) => a.name === song.by);
+  return artist ? "#artist/" + artist.id : "#search?q=" + encodeURIComponent(song.by);
 }
 
 export function albumTitle(song) {
   if (!song) return "";
+  if (song.record) return song.record;
   const album = song.album && getAlbum(song.album);
   return album ? album.title : "Single";
 }
@@ -83,7 +93,7 @@ export function songsLike(seedId, { exclude = [], limit = 5 } = {}) {
   const seed = getSong(seedId);
   if (!seed) return [];
   const skip = new Set([seed.id, ...exclude.map(Number)]);
-  const near = new Set(similarArtists(seed.artist, 6).map((a) => a.id));
+  const near = new Set(getArtist(seed.artist) ? similarArtists(seed.artist, 6).map((a) => a.id) : []);
   const score = (s) =>
     (s.artist === seed.artist ? 3 : 0) +
     (s.genre === seed.genre ? 2 : 0) +

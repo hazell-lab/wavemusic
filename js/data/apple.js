@@ -3,6 +3,7 @@
 
 import { SONGS, ALBUMS, SINGLES, getArtist } from "./catalogue.js";
 import { createStore } from "../core/store.js";
+import { foundArt, getFound } from "./found.js";
 
 const LOOKUP_URL = "https://itunes.apple.com/lookup?id=";
 const CACHE_KEY = "apple.v1"; // same format as the original app, so its cache is reused
@@ -25,11 +26,11 @@ export function sizedArtwork(template, size) {
   return template.replace(/\d+x\d+bb/, size + "x" + size + "bb");
 }
 
-export const artworkFor = (coverKey, size = 300) => sizedArtwork(ARTWORK.get(coverKey) || "", size);
+export const artworkFor = (coverKey, size = 300) => sizedArtwork(ARTWORK.get(coverKey) || foundArt(coverKey), size);
 
 // the 30-second preview, the apple music page and the artist page, or "" when unknown
-export const previewFor = (songId) => (TRACKS.get(Number(songId)) || {}).audio || "";
-export const appleUrlFor = (songId) => (TRACKS.get(Number(songId)) || {}).url || "";
+export const previewFor = (songId) => (TRACKS.get(Number(songId)) || getFound(Number(songId)) || {}).audio || "";
+export const appleUrlFor = (songId) => (TRACKS.get(Number(songId)) || getFound(Number(songId)) || {}).url || "";
 export const artistUrlFor = (artistId) => ARTIST_URLS.get(artistId) || "";
 
 // index the api results by song, artist and cover. a new lookup replaces the old one

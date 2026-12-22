@@ -5,6 +5,7 @@
 import { createStorage, browserBackend } from "./core/storage.js";
 import * as C from "./data/catalogue.js";
 import { catalogueStore, loadCatalogue, artworkFor, previewFor } from "./data/apple.js";
+import { restoreFound, saveFound, refreshFound } from "./data/found.js";
 import { createPlayer } from "./player/player.js";
 import { createLibrary } from "./library/library.js";
 import { createRouter } from "./router.js";
@@ -30,6 +31,7 @@ import { registerOffline } from "./app/offline.js";
 injectIcons();
 
 const storage = createStorage(browserBackend());
+restoreFound(storage);
 const library = createLibrary({
   storage,
   isSong: (id) => !!C.getSong(id),
@@ -92,6 +94,7 @@ function context() {
   return {
     lib: library.store.get(),
     library,
+    apple: (query) => (search ? search.apple(query) : { status: "loading", ids: [] }),
     track: { isLiked: library.isLiked, currentId: state.current, status: state.status, isUnavailable }
   };
 }
@@ -221,6 +224,14 @@ const renderBanner = createBanner(document.getElementById("catalogue-banner"));
 
 // store subscriptions
 
+// a found song is saved as soon as the library or the queue holds it
+library.store.subscribe((next) =>
+  saveFound(storage, [next.liked, next.history, ...next.playlists.map((p) => p.tracks)].flat().map((x) => x.id))
+);
+player.store.subscribe((next, prev) => {
+  if (next.queue !== prev.queue) saveFound(storage, next.queue.entries.map((entry) => entry.id));
+});
+
 player.store.subscribe((next, prev) => {
   if (next.current !== prev.current || next.status !== prev.status) {
     syncTrackStates(view, { currentId: next.current, status: next.status });
@@ -296,4 +307,5 @@ window.addEventListener("online", () => {
 router.start();
 player.restore((id) => !!C.getSong(id));
 loadCatalogue({ storage });
+refreshFound({ storage });
 registerOffline();

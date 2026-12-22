@@ -62,6 +62,7 @@ The design is led by artwork and set out like a magazine: large titles, reading 
 
 **Browse and search**
 - Search across songs, albums, artists and collections. Matching ignores accents and case, so "rose" finds ROSÉ. Every word you type must match, and title matches rank above artist matches.
+- Below the built-in results, the same search runs on all of Apple Music. Those songs play as 30-second previews and can be queued, liked and added to playlists like any other. Songs you keep are saved in this browser with their details.
 - Filter by result type, by genre and by decade. Ten genre pages.
 - The search, its filters and the decade live in the address (`#search?q=love&type=songs`), so a reload, Back and Forward, and a shared link all show the same results.
 - Before you search, Browse offers "Because you liked" (songs near your latest like or play), the decades, the genres and every artist.
@@ -123,6 +124,7 @@ wavemusic/
 │   ├── data/
 │   │   ├── catalogue-data.js the static data: songs, albums, artists, chart, collections, genres
 │   │   ├── catalogue.js    lookups, decades and "songs like this" over that data
+│   │   ├── found.js        songs found on Apple Music, saved once the library or queue holds them
 │   │   └── apple.js        loads previews and artwork from the iTunes API into its own maps, with a cache
 │   ├── player/
 │   │   ├── audio-engine.js wraps the single <audio> element
@@ -131,7 +133,7 @@ wavemusic/
 │   │   ├── media-session.js lock screen and media key integration
 │   │   └── player.js       the player controller and its state
 │   ├── library/            likes, follows, playlists and history (pure functions plus a store)
-│   ├── search/search.js    accent-insensitive weighted search
+│   ├── search/             accent-insensitive search of the built-in songs, and the search of Apple Music
 │   ├── ui/                 player ui, track lists, drag to reorder, menus and dialogs, icons, artwork, keyboard
 │   └── views/              one module per page
 ├── assets/
@@ -319,7 +321,8 @@ Other features it relies on, all available at those versions: `<dialog>`, `inert
 
 - **Previews only.** Apple's API provides 30-second previews. Full tracks are not available.
 - **Needs the internet** for audio and artwork. After one visit the app itself opens offline, and the last catalogue lookup is reused, but previews and artwork come from Apple and still need a connection. If the catalogue can't load, the app says so and offers a retry.
-- **Fixed catalogue.** The 63 songs are listed in `js/data/catalogue-data.js`. Search covers only this catalogue, not all of Apple Music.
+- **Fixed catalogue.** The 63 built-in songs are listed in `js/data/catalogue-data.js`. The home page, genres, decades, albums and artist pages cover only these. Songs found on Apple Music have no album or artist page yet.
+- **Limited searches.** Apple allows only a small number of searches a minute. The app waits for a pause in typing and remembers recent answers, and shows a retry button when Apple does not answer.
 - **Data stays in one browser.** Likes, playlists and history live in `localStorage`. There are no accounts and no sync.
 - **No artist photos.** The API does not provide them, so artist pages use album artwork with a caption saying which album it is.
 - **Volume on iOS.** iOS ignores `audio.volume`, so the volume slider has no effect there. Mute still works.

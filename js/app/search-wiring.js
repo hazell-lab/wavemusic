@@ -2,10 +2,11 @@
 // (#search?q=love&type=songs), so typing replaces the address in place, and only
 // the results region re-renders, so focus and the caret are never lost.
 
-import { setText } from "../core/dom.js";
+import { setText, prefersReducedMotion } from "../core/dom.js";
 import { debounce } from "../core/storage.js";
 import { hydrateArtwork } from "../ui/artwork.js";
 import { resetLists } from "../ui/track-list.js";
+import { createAppleSearch } from "../search/apple-search.js";
 import * as browse from "../views/browse.js";
 
 const isBrowse = (route) => !!route && (route.name === "search" || route.name === "category");
@@ -14,6 +15,41 @@ export function wireSearch({ view, router, context, markCachedImages }) {
   const genreOf = (route) => (route && route.name === "category" ? route.param : "");
   const stateOf = (route) => browse.browseQuery(isBrowse(route) ? route.query : {});
 
+  const apple = createAppleSearch({ onChange: showApple });
+
+  // only words are searched on apple music, not a genre or a decade
+  function askApple(options) {
+    const route = router.current;
+    const state = stateOf(route);
+    apple.want(isBrowse(route) && browse.wantsApple(genreOf(route), state) ? state.q : "", options);
+  }
+
+  function showSummary(out) {
+    setText(document.getElementById("browse-summary"), out.summary);
+    document.getElementById("apple-jump").hidden = !out.jump;
+  }
+
+  // redraw apple's part alone, so the results above it and focus stay put
+  function showApple() {
+    const part = document.getElementById("apple-results");
+    if (!part) return;
+    const route = router.current;
+    const hadFocus = part.contains(document.activeElement);
+    const out = browse.renderResults(context(), genreOf(route), stateOf(route));
+    part.innerHTML = String(out.apple);
+    showSummary(out);
+    hydrateArtwork(part);
+    markCachedImages(part);
+    if (hadFocus) focusApple({ preventScroll: true });
+  }
+
+  function focusApple(options) {
+    const heading = document.querySelector("#apple-results h2, #apple-results .empty-title");
+    if (!heading) return;
+    heading.setAttribute("tabindex", "-1");
+    heading.focus(options);
+  }
+
   const updateResults = debounce(() => {
     const results = document.getElementById("browse-results");
     if (!results) return;
@@ -21,7 +57,7 @@ export function wireSearch({ view, router, context, markCachedImages }) {
     resetLists();
     const out = browse.renderResults(context(), genreOf(route), stateOf(route));
     results.innerHTML = String(out.html);
-    setText(document.getElementById("browse-summary"), out.summary);
+    showSummary(out);
     hydrateArtwork(results);
     markCachedImages(results);
   }, 140);
@@ -45,6 +81,7 @@ export function wireSearch({ view, router, context, markCachedImages }) {
     }
     router.replace(browse.browseHash(genreOf(route), { ...stateOf(route), q: value }));
     updateResults();
+    askApple();
   }
 
   document.addEventListener("input", (event) => {
@@ -58,6 +95,7 @@ export function wireSearch({ view, router, context, markCachedImages }) {
     const route = router.current;
     if (el.name === "type") {
       router.replace(browse.browseHash(genreOf(route), { ...stateOf(route), type: el.value }));
+      askApple();
       updateResults.flush();
     } else if (el.name === "genre") {
       router.go(browse.browseHash(el.value, stateOf(route)), { preserveFocus: true });
@@ -69,6 +107,7 @@ export function wireSearch({ view, router, context, markCachedImages }) {
     if (form.dataset.action !== "submit-search") return;
     event.preventDefault();
     if (form.id === "browse-form") {
+      askApple({ now: true });
       updateResults.flush();
       return;
     }
@@ -80,6 +119,17 @@ export function wireSearch({ view, router, context, markCachedImages }) {
     // after a page render, show the address's words in the masthead field too
     onRender(route) {
       if (isBrowse(route)) syncInputs(stateOf(route).q);
+      askApple();
+    },
+    apple: (query) => apple.get(query),
+    jumpToApple() {
+      const part = document.getElementById("apple-results");
+      if (part) part.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      focusApple({ preventScroll: true });
+    },
+    retryApple() {
+      askApple({ now: true });
+      showApple();
     },
     clear() {
       const input = document.getElementById("search-input");

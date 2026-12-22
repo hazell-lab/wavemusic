@@ -46,6 +46,26 @@ const LOOKUP = Buffer.from(
   })
 );
 
+// two songs that only a search of apple music finds, one of them on two records
+const FOUND_IDS = [900000001, 900000002];
+const found = (trackId, trackName, collectionName) => ({
+  kind: "song",
+  trackId,
+  trackName,
+  collectionName,
+  artistName: "Outside Artist",
+  trackTimeMillis: 185000,
+  releaseDate: "2022-01-01T00:00:00Z",
+  primaryGenreName: "Pop",
+  previewUrl: FAKE + "/preview/" + trackId + ".wav",
+  artworkUrl100: FAKE + "/art/" + trackId + "/100x100bb.png",
+  trackViewUrl: FAKE + "/track/" + trackId
+});
+const FOUND = Buffer.from(
+  JSON.stringify({ results: [found(FOUND_IDS[0], "Zebra Crossing", "Far Away"), found(900000003, "Zebra crossing", "The Hits"), found(FOUND_IDS[1], "Zebra <b>Two</b>", "Zebra Two - Single")] })
+);
+let appleDown = false;
+
 let server = null;
 let browser = null;
 let page = null;
@@ -77,7 +97,14 @@ async function fakeApple(p) {
     let type = "image/png";
     let responseCode = 200;
     const responseHeaders = [{ name: "Access-Control-Allow-Origin", value: "*" }];
-    if (url.includes("itunes.apple.com")) {
+    if (url.includes("itunes.apple.com/search")) {
+      if (appleDown) {
+        p.send("Fetch.failRequest", { requestId, errorReason: "Failed" }).catch(() => {});
+        return;
+      }
+      body = /term=(zebra|love)/.test(url) ? FOUND : Buffer.from('{"results":[]}');
+      type = "application/json";
+    } else if (url.includes("itunes.apple.com")) {
       body = LOOKUP;
       type = "application/json";
     } else if (url.includes("/preview/")) {
@@ -269,6 +296,69 @@ test("search lives in the address and survives a reload", { skip }, async () => 
   await page.reload();
   await page.waitFor(`document.getElementById("search-input") && document.getElementById("search-input").value === "weeknd"`, { what: "the query after a reload" });
   assert.match(await page.eval(`document.getElementById("browse-summary").textContent`), /for “weeknd”/);
+});
+
+const type = (words) =>
+  page.eval(`(() => { const i = document.getElementById("search-input"); i.value = ${JSON.stringify(words)}; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+
+test("a search reaches all of apple music, and its songs play, save and survive a reload", { skip }, async () => {
+  await type("zebra");
+  await page.waitFor(`document.querySelectorAll('[data-list="results-apple"] .track').length === 2`, { what: "the apple music songs" });
+  assert.match(await page.eval(`document.getElementById("browse-summary").textContent`), /2 results for “zebra” on Apple Music/);
+  assert.equal(await page.eval(`document.querySelectorAll('[data-list="results-apple"] .track-title')[1].textContent`), "Zebra <b>Two</b>");
+
+  await click('[data-list="results-apple"] .track-main');
+  await page.waitFor(`!document.getElementById("audio").paused && document.getElementById("audio").currentSrc.endsWith("${FOUND_IDS[0]}.wav")`, { what: "the found song to play" });
+  assert.equal(await page.eval(`document.getElementById("deck-title").textContent`), "Zebra Crossing");
+  assert.match(await page.eval(`document.getElementById("deck-sub").textContent`), /Outside Artist[\s\S]*Far Away/);
+  assert.equal(await page.eval(`document.querySelector("#deck-sub a").getAttribute("href")`), "#search?q=Outside%20Artist");
+  await click(".deck [data-play-button]");
+
+  await click('[data-list="results-apple"] .like-btn');
+  await savedWhen(`lib.liked.some((x) => x.id === ${FOUND_IDS[0]})`, "the found song to be liked");
+  await click('[data-list="results-apple"] .track-more');
+  assert.ok(await page.eval(`[...document.querySelectorAll("#menu [role=menuitem]")].some((b) => b.textContent.includes("More by Outside Artist"))`));
+  assert.ok(await page.eval(`![...document.querySelectorAll("#menu [role=menuitem]")].some((b) => /Go to (album|single)/.test(b.textContent))`));
+  await page.eval(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+
+  await page.hash("#liked");
+  await page.reload();
+  await page.waitFor(`document.querySelector('[data-list="liked"] .track[data-track-id="${FOUND_IDS[0]}"]')`, { what: "the found song after a reload" });
+  assert.equal(await page.eval(`document.getElementById("deck-title").textContent`), "Zebra Crossing");
+  await click(`[data-list="liked"] .track[data-track-id="${FOUND_IDS[0]}"] .like-btn`);
+  await savedWhen("lib.liked.length === 0", "the like to be taken back");
+});
+
+test("a search with built-in results offers a way down to the apple music songs", { skip }, async () => {
+  await page.hash("#search?q=zebra");
+  await page.waitFor(`document.querySelector('[data-list="results-apple"]')`, { what: "the apple music songs" });
+  assert.ok(await page.eval(`document.getElementById("apple-jump").hidden`), "no link when they are already on top");
+  await page.hash("#search?q=" + "the%20weeknd");
+  await page.waitFor(`document.querySelector('[data-list="results-songs"]')`, { what: "the built-in songs" });
+  await page.waitFor(`document.getElementById("apple-results").innerHTML === ""`, { what: "apple's empty answer" });
+  assert.ok(await page.eval(`document.getElementById("apple-jump").hidden`), "no link when apple has nothing");
+  await page.hash("#search?q=love");
+  await page.waitFor(`!document.getElementById("apple-jump").hidden`, { what: "the link to the apple music songs" });
+  assert.ok(await page.eval(`document.querySelectorAll('[data-list="results-songs"] .track').length > 0`));
+  await click("#apple-jump");
+  await page.waitFor(`document.activeElement.id === "results-apple" && document.activeElement.getBoundingClientRect().top < innerHeight`, { what: "the apple music heading" });
+});
+
+test("when apple music does not answer, the built-in results stay and it can be tried again", { skip }, async () => {
+  appleDown = true;
+  await page.hash("#search?q=weekn");
+  await page.waitFor(`document.querySelector('[data-action="retry-apple"]')`, { what: "the retry button" });
+  assert.ok(await page.eval(`document.querySelectorAll('[data-list="results-songs"] .track').length > 0`));
+  await type("zebra c");
+  await page.waitFor(`/zebra c/.test(document.getElementById("browse-summary").textContent) && document.querySelector('[data-action="retry-apple"]')`, { what: "a failed search with no other results" });
+  appleDown = false;
+  await page.eval(`document.querySelector('[data-action="retry-apple"]').focus()`);
+  await click('[data-action="retry-apple"]');
+  await page.waitFor(`document.querySelectorAll('[data-list="results-apple"] .track').length === 2`, { what: "the songs after trying again" });
+  assert.equal(await page.eval(`document.activeElement.id`), "results-apple", "focus is not lost with the button");
+
+  await type("nothing has this name");
+  await page.waitFor(`document.querySelector("#apple-results .empty")`, { what: "the empty state once apple has nothing either" });
 });
 
 test("browse offers decades, and a decade filters the catalogue", { skip }, async () => {
