@@ -8,6 +8,7 @@ import { icon } from "./icons.js";
 // a toast may carry one action, such as Undo: { label, run }. with an action it
 // stays longer, and waits while the pointer or keyboard focus is on it.
 let toastTimer = null;
+let toastFrame = 0;
 let toastHeld = false;
 let toastWired = false;
 
@@ -53,8 +54,10 @@ export function toast(message, { action = null } = {}) {
   el.textContent = "";
   toastHeld = false;
   undo = action ? { run: action.run, until: performance.now() + UNDO_FOR } : null;
-  // fresh nodes make screen readers announce repeated messages
-  requestAnimationFrame(() => {
+  // fresh nodes make screen readers announce repeated messages. a newer message
+  // replaces one that has not been drawn yet
+  cancelAnimationFrame(toastFrame);
+  toastFrame = requestAnimationFrame(() => {
     const text = document.createElement("span");
     text.className = "toast-text";
     text.textContent = message;

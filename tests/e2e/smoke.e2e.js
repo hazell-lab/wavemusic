@@ -436,6 +436,38 @@ test("zoomed in or on a phone, the bars never cover what has keyboard focus", { 
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 });
 
+test("messages replace each other, the search hint fits and words in a row never fade", { skip }, async () => {
+  await page.hash("#home");
+  await page.waitFor(`document.querySelector("#rail-albums .tile-link")`, { what: "the albums row" });
+  // two messages in the same instant
+  await page.eval(`(() => { const b = [...document.querySelectorAll('ol[data-list="chart"] [data-action="like"]')].slice(0, 2); b.forEach((x) => x.click()); return true; })()`);
+  await sleep(200);
+  assert.equal(await page.eval(`document.querySelectorAll("#toast .toast-text").length`), 1);
+  await page.eval(`(() => { const b = [...document.querySelectorAll('ol[data-list="chart"] [data-action="like"]')].slice(0, 2); b.forEach((x) => x.click()); return true; })()`);
+
+  await page.eval(`(() => { document.getElementById("rail-albums").scrollIntoView({ block: "center" }); return true; })()`);
+  await sleep(200);
+  const faded = await page.eval(`[...document.querySelectorAll("#rail-albums .tile-title, #rail-albums .tile-sub")].filter((e) => {
+    for (let x = e; x && x.id !== "rail-albums"; x = x.parentElement) if (Number(getComputedStyle(x).opacity) < 1) return true;
+    return false;
+  }).length`);
+  assert.equal(faded, 0);
+
+  for (const [width, height] of [[720, 900], [820, 900], [844, 390], [1100, 800], [1200, 800], [1440, 900]]) {
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await sleep(100);
+    const spare = await page.eval(`(() => {
+      const input = document.getElementById("top-search");
+      const css = getComputedStyle(input);
+      const pen = document.createElement("canvas").getContext("2d");
+      pen.font = css.fontWeight + " " + css.fontSize + " " + css.fontFamily;
+      return input.offsetWidth - 2 - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - pen.measureText(input.placeholder).width;
+    })()`);
+    assert.ok(spare >= 0, "the hint fits at " + width + " wide, with " + Math.round(spare) + "px to spare");
+    assert.ok(await page.eval(`document.querySelector(".masthead-help").offsetWidth >= 40`), "the shortcuts button keeps its size at " + width);
+  }
+});
+
 test("covers in the queue scroll behind the pinned up next heading", { skip }, async () => {
   await click('[data-list="chart"] .track-main');
   await page.waitFor(`document.querySelectorAll("#queue-list .queue-art").length > 5`, { what: "a long queue" });

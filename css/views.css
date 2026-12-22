@@ -1509,11 +1509,17 @@ a.track-album:hover {
 }
 
 /* flicking through a crate: a record tips away as it slides past either end of
-   the row and stands up straight once it is fully in view */
+   the row and stands up straight once it is fully in view. only the cover
+   fades, so the words under it stay readable */
 @supports (animation-timeline: view(inline)) {
   @media (prefers-reduced-motion: no-preference) {
     .rail-item {
       animation: crate linear both;
+      animation-timeline: view(inline);
+    }
+
+    .rail-item .art {
+      animation: crate-fade linear both;
       animation-timeline: view(inline);
     }
   }
@@ -1521,17 +1527,25 @@ a.track-album:hover {
 
 @keyframes crate {
   entry 0% {
-    opacity: 0.4;
     transform: perspective(700px) rotateY(-38deg) scale(0.9);
   }
   entry 100%,
   exit 0% {
-    opacity: 1;
     transform: none;
   }
   exit 100% {
-    opacity: 0.4;
     transform: perspective(700px) rotateY(38deg) scale(0.9);
+  }
+}
+
+@keyframes crate-fade {
+  entry 0%,
+  exit 100% {
+    opacity: 0.4;
+  }
+  entry 100%,
+  exit 0% {
+    opacity: 1;
   }
 }
 
