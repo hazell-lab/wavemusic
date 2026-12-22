@@ -5,7 +5,7 @@
 
 // [primary, deep, highlight] colours, used for tints before artwork loads
 export const PALETTES = {
-  brand: ["#ff9f43", "#2a1a0c", "#f2ece2"],
+  brand: ["#7dd3c0", "#0c2a25", "#f2ece2"],
 
   "after-hours": ["#e11d48", "#3b0712", "#f59e0b"],
   midnights: ["#6366f1", "#1e1b4b", "#a5b4fc"],

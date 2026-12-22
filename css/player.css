@@ -61,7 +61,7 @@
 
 .deck[data-status="playing"] .led {
   background: var(--signal);
-  box-shadow: 0 0 8px rgba(255, 171, 64, 0.6);
+  box-shadow: 0 0 8px rgba(125, 211, 192, 0.6);
 }
 
 .deck[data-status="playing"] .deck-status {
@@ -427,7 +427,7 @@
   height: 64px;
   background: var(--signal);
   color: var(--signal-ink);
-  box-shadow: 0 10px 24px -10px rgba(255, 171, 64, 0.55);
+  box-shadow: 0 10px 24px -10px rgba(125, 211, 192, 0.55);
 }
 
 .ctl-play:hover {

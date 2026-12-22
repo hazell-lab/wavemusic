@@ -2,7 +2,7 @@
 
 WaveMusic is a music listening web app built with plain HTML, CSS and JavaScript modules. It has no framework and no runtime dependencies. It plays the official 30-second previews of 63 real songs, with album artwork from Apple Music through the public iTunes Search API.
 
-The design is led by artwork and set out like a magazine: large titles, reading text and labels in one warm sans-serif (Bricolage Grotesque), and a warm amber signal colour on near-black. Featured covers are drawn as record sleeves with the record peeking out, and the record turns while one of its songs plays. The player is the centre of the app. On desktop it is a permanent "deck" column beside the content. On tablet and phone it is a mini bar that opens into a full-screen sheet.
+The design is led by artwork and set out like a magazine: large titles, reading text and labels in one warm sans-serif (Bricolage Grotesque), and a soft sea-glass signal colour on near-black. Featured covers are drawn as record sleeves with the record peeking out, and the record turns while one of its songs plays. The player is the centre of the app. On desktop it is a permanent "deck" column beside the content. On tablet and phone it is a mini bar that opens into a full-screen sheet.
 
 [Live demo](https://hazell-lab.github.io/wavemusic/) (serves whatever is on the `main` branch) · [Source](https://github.com/hazell-lab/wavemusic)
 

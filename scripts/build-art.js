@@ -164,9 +164,9 @@ function idleCover() {
   const rand = random(seedOf("idle"));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WaveMusic">
   <rect width="512" height="512" fill="#141311"/>
-  ${record(256, 256, 210, "#3a362f", "#ffab40", rand)}
+  ${record(256, 256, 210, "#3a362f", "#7dd3c0", rand)}
   <circle cx="256" cy="256" r="71" fill="#1c1a17"/>
-  <circle cx="256" cy="256" r="7" fill="#ffab40"/>
+  <circle cx="256" cy="256" r="7" fill="#7dd3c0"/>
 </svg>
 `;
 }
@@ -174,9 +174,9 @@ function idleCover() {
 function appIcon() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <rect width="64" height="64" rx="14" fill="#0c0b0a"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="#ffab40" stroke-width="3"/>
-  <circle cx="32" cy="32" r="14" fill="none" stroke="#ffab40" stroke-width="1.5" opacity="0.55"/>
-  <circle cx="32" cy="32" r="5" fill="#ffab40"/>
+  <circle cx="32" cy="32" r="22" fill="none" stroke="#7dd3c0" stroke-width="3"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="#7dd3c0" stroke-width="1.5" opacity="0.55"/>
+  <circle cx="32" cy="32" r="5" fill="#7dd3c0"/>
 </svg>
 `;
 }

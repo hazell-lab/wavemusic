@@ -23,7 +23,7 @@
 @property --tint {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ffab40;
+  initial-value: #7dd3c0;
 }
 
 :root {
@@ -43,9 +43,9 @@
   --paper-4: #6f685e; /* decoration only: rules, numerals behind text, never body copy */
 
   /* one signal colour, taken from a vu meter needle */
-  --signal: #ffab40;
-  --signal-hover: #ffbe6b;
-  --signal-ink: #1b1206;
+  --signal: #7dd3c0;
+  --signal-hover: #a3e2d4;
+  --signal-ink: #06201b;
   --alert: #ff8a7a;
 
   --tint: var(--signal);
