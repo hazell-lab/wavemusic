@@ -472,7 +472,7 @@ test("messages replace each other, the search hint fits and words in a row never
   }).length`);
   assert.equal(faded, 0);
 
-  for (const [width, height] of [[720, 900], [820, 900], [844, 390], [1100, 800], [1200, 800], [1440, 900]]) {
+  for (const [width, height] of [[720, 900], [820, 900], [844, 390], [1100, 800], [1200, 800], [1850, 980], [2560, 1300], [1440, 900]]) {
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await sleep(100);
     const spare = await page.eval(`(() => {
@@ -484,6 +484,9 @@ test("messages replace each other, the search hint fits and words in a row never
     })()`);
     assert.ok(spare >= 0, "the hint fits at " + width + " wide, with " + Math.round(spare) + "px to spare");
     assert.ok(await page.eval(`document.querySelector(".masthead-help").offsetWidth >= 40`), "the shortcuts button keeps its size at " + width);
+    // the page is as wide as the masthead, with no empty strip beside the player
+    const apart = await page.eval(`Math.abs(document.querySelector(".masthead-help").getBoundingClientRect().right - document.querySelector('ol[data-list="chart"]').getBoundingClientRect().right)`);
+    if (width >= 1100) assert.ok(apart <= 2, "the page and masthead line up at " + width + ", " + apart + "px apart");
   }
 });
 

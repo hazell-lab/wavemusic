@@ -14,6 +14,14 @@
   padding-bottom: calc(var(--mini-h) + var(--tabbar-h));
 }
 
+/* past a comfortable width the side margins grow instead of the page, and the
+   masthead, page and footer all share them, so their edges stay in line */
+@media (min-width: 1800px) {
+  .shell {
+    --gutter: max(56px, calc((100vw - var(--deck-w) - 1560px) / 2));
+  }
+}
+
 /* masthead */
 
 .masthead {
@@ -232,7 +240,6 @@
 .view {
   flex: 1;
   width: 100%;
-  max-width: 1240px;
   padding: var(--space-6) var(--gutter) var(--space-8);
 }
 
@@ -274,7 +281,6 @@
   border-top: 1px solid var(--rule);
   font-size: 13px;
   color: var(--paper-3);
-  max-width: 1240px;
 }
 
 .colophon p {
