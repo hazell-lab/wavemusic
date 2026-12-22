@@ -1,13 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadCatalogue, catalogueStore, sizedArtwork, artworkFor, previewFor, appleUrlFor, artistUrlFor } from "../js/data/apple.js";
-import { getSong } from "../js/data/catalogue.js";
+import { SONGS, getArtist, getSong, lyricsUrlFor } from "../js/data/catalogue.js";
 import { createStorage } from "../js/core/storage.js";
 import { memoryBackend } from "./helpers.js";
 
 test("sizedArtwork rewrites the size segment", () => {
   assert.equal(sizedArtwork("https://x/100x100bb.jpg", 300), "https://x/300x300bb.jpg");
   assert.equal(sizedArtwork("", 300), "");
+});
+
+test("the lyrics link searches for the artist and title, without guest names", () => {
+  for (const song of SONGS) {
+    const url = new URL(lyricsUrlFor(song.id));
+    assert.equal(url.origin + url.pathname, "https://genius.com/search");
+    const words = url.searchParams.get("q");
+    assert.ok(words.startsWith(getArtist(song.artist).name + " "), words);
+    assert.doesNotMatch(words, /\((with|feat)/i);
+  }
+  const guest = SONGS.find((s) => s.title === "APT. (with Bruno Mars)");
+  assert.ok(lyricsUrlFor(guest.id).endsWith("%20APT."));
+  assert.equal(lyricsUrlFor(0), "");
 });
 
 test("a failed lookup sets an error state", async () => {

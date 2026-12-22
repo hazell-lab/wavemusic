@@ -67,6 +67,7 @@ export function createActions({ view, player, library, router, ui, dialogs, sear
         : { label: "Go to single", icon: "album", run: () => router.go("#album/" + song.cover) },
       { label: "Go to artist", icon: "user", run: () => router.go("#artist/" + song.artist) }
     ];
+    items.push({ label: "Find lyrics on Genius", icon: "lyrics", run: () => window.open(C.lyricsUrlFor(songId), "_blank", "noopener") });
     const url = appleUrlFor(songId);
     if (url) items.push({ label: "Open in Apple Music", icon: "externalLink", run: () => window.open(url, "_blank", "noopener") });
     if (list && list.playlistId) {

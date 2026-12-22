@@ -4,7 +4,7 @@
 
 import { $, html, raw, setText, prefersReducedMotion } from "../core/dom.js";
 import { formatTime, plural } from "../core/format.js";
-import { getSong, artistName, albumTitle, getArtist, paletteFor, CHART } from "../data/catalogue.js";
+import { getSong, artistName, albumTitle, getArtist, lyricsUrlFor, paletteFor, CHART } from "../data/catalogue.js";
 import { artworkFor, previewFor } from "../data/apple.js";
 import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
@@ -55,6 +55,7 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     sub: $("#deck-sub"),
     tools: $("#deck-tools"),
     like: $("#deck-like"),
+    lyrics: $("#deck-lyrics"),
     error: $("#deck-error"),
     seek: $("#seek-range"),
     current: $("#time-current"),
@@ -178,6 +179,8 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     el.miniOpen.setAttribute("aria-label", "Open player: " + song.title + " by " + artistName(song));
     el.deck.style.setProperty("--tint", paletteFor(song.cover)[0]);
     el.like.dataset.id = String(song.id);
+    el.lyrics.href = lyricsUrlFor(song.id);
+    el.lyrics.setAttribute("aria-label", "Lyrics for " + song.title + " on Genius, opens in a new tab");
     syncLike();
     return was !== song.title;
   }

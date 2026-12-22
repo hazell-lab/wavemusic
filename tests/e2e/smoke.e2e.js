@@ -170,6 +170,25 @@ test("liking the current song saves it", { skip }, async () => {
   await savedWhen(`lib.liked.length === 1 && lib.liked[0].id === ${current}`, "the like to be saved");
 });
 
+test("lyrics open a genius search in a new tab, from the player and the song menu", { skip }, async () => {
+  const link = () => page.eval(`(() => { const a = document.getElementById("deck-lyrics"); return { q: new URL(a.href).searchParams.get("q"), host: new URL(a.href).host, target: a.target, rel: a.rel, name: a.getAttribute("aria-label"), title: document.getElementById("deck-title").textContent, shown: a.offsetHeight >= 40 }; })()`);
+  const { q, host, target, rel, name, title, shown } = await link();
+  assert.equal(host, "genius.com");
+  assert.equal(target, "_blank");
+  assert.match(rel, /noopener/);
+  assert.ok(shown);
+  assert.ok(name.includes(title));
+  assert.ok(q.includes(title.split(" (with")[0]));
+
+  await page.eval(`(() => { window.__open = window.open; window.open = (...args) => { window.__opened = args; }; return true; })()`);
+  await click('[data-action="deck-menu"]');
+  await clickText("#menu [role=menuitem]", "Find lyrics on Genius");
+  const opened = await page.eval("window.__opened");
+  assert.equal(opened[1], "_blank");
+  assert.equal(new URL(opened[0]).searchParams.get("q"), q);
+  await page.eval("(() => { window.open = window.__open; return true; })()");
+});
+
 test("a playlist can be created, a row removed and the removal undone", { skip }, async () => {
   await click("#deck-like"); // unlike again, so the run leaves no likes behind
   await click('[data-action="deck-add-to-playlist"]');

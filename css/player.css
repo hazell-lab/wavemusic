@@ -220,8 +220,38 @@
 .deck-tools {
   grid-area: tools;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 2px;
   margin-top: -4px;
+}
+
+/* sits under the icons, so the title keeps its width. the zero width lets the
+   icons alone decide how wide the group is */
+.deck-lyrics {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 0;
+  min-height: 40px;
+  padding-inline: 10px;
+  border-radius: var(--radius);
+  color: var(--paper-2);
+  font-size: 15px;
+  transition: color var(--fast), background-color var(--fast);
+}
+
+.deck-lyrics:hover {
+  color: var(--paper);
+  background: var(--raise-2);
+}
+
+@media (pointer: coarse) {
+  .deck-lyrics {
+    min-height: var(--tap);
+  }
 }
 
 .deck-error {
@@ -1244,7 +1274,13 @@
   }
 
   .deck-tools {
+    justify-content: flex-start;
     margin: 4px 0 0 -10px;
+  }
+
+  .deck-lyrics {
+    flex: none;
+    width: auto;
   }
 }
 

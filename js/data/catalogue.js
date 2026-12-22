@@ -15,6 +15,15 @@ const GENRE_MAP = index(GENRES);
 
 export const getSong = (id) => SONG_MAP.get(Number(id)) || null;
 export const getArtist = (id) => ARTIST_MAP.get(id) || null;
+
+// a lyrics search on genius for a song. guest names in brackets are left out,
+// because they narrow the search too far
+export function lyricsUrlFor(songId) {
+  const song = getSong(songId);
+  if (!song) return "";
+  const title = song.title.replace(/\s*\((with|feat\.?)\s[^)]*\)/i, "");
+  return "https://genius.com/search?q=" + encodeURIComponent(getArtist(song.artist).name + " " + title);
+}
 export const getAlbum = (id) => ALBUM_MAP.get(id) || null;
 export const getSingle = (id) => SINGLE_MAP.get(id) || null;
 export const getCollection = (id) => COLLECTION_MAP.get(id) || null;
