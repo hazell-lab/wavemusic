@@ -10,6 +10,8 @@ The design is led by artwork and set out like a magazine: large titles, reading 
 
 ![The listening room, with the player open across the whole window](docs/screenshot-room.png)
 
+![Needle Drop, seven songs into a game, with a right answer marked](docs/screenshot-game.png)
+
 <p>
   <img src="docs/screenshot-mobile.png" alt="WaveMusic on a phone, the Listen page with the mini player" width="260">
   <img src="docs/screenshot-mobile-player.png" alt="WaveMusic on a phone, the full-screen player" width="260">
