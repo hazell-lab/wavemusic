@@ -103,13 +103,17 @@ const applePages = createApplePages({
   async onChange(kind, param) {
     await whenStill();
     const route = router.current;
-    if (route.name === kind && route.param === param) router.refresh();
+    if (route.name !== kind || route.param !== param) return;
+    router.refresh();
+    sayApplePage();
   }
 });
 const sharedSongs = createSharedSongs({
   async onChange() {
     await whenStill();
-    if (router.current.name === "shared") router.refresh();
+    if (router.current.name !== "shared") return;
+    router.refresh();
+    sayApplePage();
   }
 });
 // a built-in record or artist drawn before apple's links arrived gets its buttons to them
@@ -124,6 +128,15 @@ const wantPage = (route, options) => {
   if (route.name === "album" || route.name === "artist") applePages.want(route.name, route.param, options);
   if (route.name === "shared") sharedSongs.want(readShared(route.query).ids, options);
 };
+
+// these pages change after they open, which only shows on screen unless it is said
+function sayApplePage() {
+  const problem = view.querySelector(".empty-title");
+  const meta = view.querySelector(".hero-meta");
+  if (view.querySelector(".apple-note")) announce("Loading from Apple Music");
+  else if (problem) announce(problem.textContent + (view.querySelector('[data-action="retry-page"]') ? " There is a Try again button." : ""));
+  else if (meta) announce("Loaded. " + meta.textContent);
+}
 
 const NAV_GROUP = { home: "home", needle: "needle", search: "search", category: "search", library: "library", liked: "library", recent: "library", mine: "library" };
 
@@ -243,6 +256,8 @@ function renderPage(route, options, travelling, back) {
       const target = (back && back.focus && view.querySelector(back.focus)) || (options.focus && view.querySelector(options.focus)) || view.querySelector("[data-focus-target]") || view;
       target.focus({ preventScroll: true });
     }
+    // the search page says its own results
+    if (["album", "artist", "shared"].includes(route.name) && view.querySelector('.apple-note, [data-action="retry-page"]')) sayApplePage();
   } else if (options.focus) {
     // same page with a new query, such as a reset search
     const target = view.querySelector(options.focus);
@@ -331,6 +346,10 @@ wireKeyboard({
   onRoom: () => ui.toggleRoom(),
   onUndo: undoLast,
   onGame: needle.onKey,
+  onMute() {
+    player.toggleMute();
+    announce(player.store.get().muted ? "Sound off" : "Sound on");
+  },
   onEscape() {
     const menu = document.getElementById("menu");
     if (!menu.hidden) return closeMenu(true);

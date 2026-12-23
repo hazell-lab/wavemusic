@@ -8,11 +8,11 @@ import { artworkFor } from "../data/apple.js";
 import { foundWhere } from "../data/found.js";
 import { coverArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
-import { hero, sectionHead, playButton, appleAlbumTile, emptyState, notFound, ico, fullLength, shareButton, addAllButton, appleLink } from "./parts.js";
+import { hero, sectionHead, playButton, appleAlbumTile, emptyState, notFound, ico, fullLength, shareButton, addAllButton, appleLink, wall } from "./parts.js";
 
 const MOST_TILES = 24;
 
-export const waiting = html`<p class="apple-note" role="status"><span class="apple-disc" aria-hidden="true"></span>Loading from Apple Music…</p>`;
+export const waiting = html`<p class="apple-note"><span class="apple-disc" aria-hidden="true"></span>Loading from Apple Music…</p>`;
 
 export const failed = emptyState({
   title: "Apple Music did not answer.",
@@ -80,7 +80,7 @@ function shelf(title, id, albums) {
   const shown = albums.slice(0, MOST_TILES);
   return html`<section class="section" aria-labelledby="${id}">
     ${sectionHead(title, { id, kicker: shown.length < albums.length ? "The newest " + shown.length + " of " + albums.length : "Newest first" })}
-    <div class="wall wall-small">${shown.map(appleAlbumTile)}</div>
+    ${wall(shown.map(appleAlbumTile))}
   </section>`;
 }
 

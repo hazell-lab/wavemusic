@@ -98,8 +98,10 @@ export function addAllButton(ids) {
   return html`<button class="btn" type="button" data-action="add-ids-to-playlist" data-ids="${ids.join(",")}">${ico("listPlus")}<span>Add to playlist</span></button>`;
 }
 
+const newTab = html`<span class="sr-only">, opens in a new tab</span>`;
+
 export const appleLink = (url) =>
-  url ? html`<a class="btn" href="${url}" target="_blank" rel="noopener noreferrer">${ico("externalLink")}<span>Apple Music</span></a>` : "";
+  url ? html`<a class="btn" href="${url}" target="_blank" rel="noopener noreferrer">${ico("externalLink")}<span>Apple Music${newTab}</span></a>` : "";
 
 export function collectionTile(collection) {
   return tile({
@@ -127,6 +129,9 @@ export function artistTile(artist) {
 export function rail(id, label, tiles) {
   return html`<ul class="rail-track" id="${id}" aria-label="${label}">${tiles.map((t) => html`<li class="rail-item">${t}</li>`)}</ul>`;
 }
+
+// a grid of tiles
+export const wall = (tiles) => html`<ul class="wall wall-small">${tiles.map((t) => html`<li>${t}</li>`)}</ul>`;
 
 export function railButtons(id, label) {
   return html`<div class="rail-nav" data-for="${id}">

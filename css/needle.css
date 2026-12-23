@@ -179,6 +179,17 @@
   color: var(--paper-2);
 }
 
+.needle-wait {
+  margin-top: var(--space-4);
+}
+
+.needle-wait-text {
+  max-width: 52ch;
+  padding-left: calc(20px + var(--space-3));
+  font-size: var(--text-sm);
+  color: var(--paper-3);
+}
+
 .needle-silent {
   display: flex;
   flex-wrap: wrap;
@@ -377,6 +388,30 @@
   max-width: 52ch;
   margin-top: var(--space-2);
   color: var(--paper-2);
+}
+
+/* high contrast mode drops the backgrounds these are drawn with */
+@media (forced-colors: active) {
+  .needle-record {
+    border: 1px solid CanvasText;
+  }
+
+  .needle-tally li {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .needle-tally .is-wrong {
+    background: CanvasText;
+  }
+
+  .needle-tally .is-right {
+    background: Highlight;
+  }
+
+  .needle-tally .is-now {
+    outline-color: CanvasText;
+  }
 }
 
 /* phone: the record and the score share a row, so the answers stay in reach */

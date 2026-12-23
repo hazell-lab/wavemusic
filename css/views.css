@@ -498,6 +498,10 @@ a.track-album:hover {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
 
+.wall > li {
+  min-width: 0;
+}
+
 .tile {
   position: relative;
   min-width: 0;

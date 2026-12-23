@@ -1,7 +1,7 @@
 // the needle drop page. the record stays in place for the whole visit, so it
 // keeps turning; only the panel, the score and the label are drawn again.
 
-import { html } from "../core/dom.js";
+import { html, raw } from "../core/dom.js";
 import { plural } from "../core/format.js";
 import { getSong, artistName, albumHref, albumTitle } from "../data/catalogue.js";
 import { coverArt } from "../ui/artwork.js";
@@ -70,9 +70,12 @@ const CRATES = [
   ["liked", "Songs you like", ""]
 ];
 
-function startPanel({ counts, best, status }) {
+function startPanel({ counts, best, status, waits }) {
   return html`<h2 class="needle-title" id="needle-title" tabindex="-1">Name the song from two seconds of it</h2>
     <p class="needle-intro">Ten songs, four answers each. You hear two seconds, and can ask for more, but the less you need, the more you score.</p>
+    <label class="switch needle-wait"><input type="checkbox" id="needle-wait" aria-describedby="needle-wait-text"${raw(waits ? " checked" : "")}>
+      <span>Wait for me to press Play</span></label>
+    <p class="needle-wait-text" id="needle-wait-text">Each song stays silent until you do, so a screen reader does not talk over it.</p>
     <ul class="needle-crates" aria-label="Choose what to play with">${CRATES.map(([id, title, text]) => {
       const enough = counts[id] >= SONGS_A_GAME;
       const words = html`<span class="needle-crate-title">${title}</span>
@@ -99,7 +102,7 @@ function choice(game, id, i) {
   </button></li>`;
 }
 
-function guessTools(round, failed) {
+function guessTools(round, { failed, waits }) {
   const more = STEPS[round.step + 1];
   if (failed) {
     return html`<p class="needle-note">This preview would not play.</p>
@@ -107,7 +110,7 @@ function guessTools(round, failed) {
   }
   return html`<p class="needle-note">A right answer now is worth ${points(STEPS[round.step].points)}.</p>
     <div class="needle-tools">
-      <button class="btn" type="button" id="needle-again" data-action="needle-again">${ico("play")}<span>Replay</span></button>
+      <button class="btn" type="button" id="needle-again" data-action="needle-again">${ico("play")}<span>${waits ? "Play " + STEPS[round.step].seconds + " seconds" : "Replay"}</span></button>
       ${more ? html`<button class="btn" type="button" id="needle-more" data-action="needle-more">${ico("plus")}<span>Hear ${String(more.seconds)} seconds for ${points(more.points)}</span></button>` : ""}
     </div>`;
 }
@@ -137,11 +140,13 @@ function verdict(game) {
 
 function songPanel(game, options) {
   const round = roundOf(game);
-  return html`<p class="kicker">Song ${String(game.at + 1)} of ${String(game.rounds.length)}</p>
-    <h2 class="needle-title" id="needle-title" tabindex="-1">${verdict(game)}</h2>
+  const place = `Song ${game.at + 1} of ${game.rounds.length}`;
+  // focus lands on the heading, so it says which song this is as well
+  return html`<p class="kicker" aria-hidden="true">${place}</p>
+    <h2 class="needle-title" id="needle-title" tabindex="-1"><span class="sr-only">${place}. </span>${verdict(game)}</h2>
     ${options.silent ? html`<p class="needle-silent">The sound is off. <button class="text-btn" type="button" id="needle-unmute" data-action="needle-unmute">Turn it on</button></p>` : ""}
     <ol class="needle-choices">${round.choices.map((id, i) => choice(game, id, i))}</ol>
-    ${game.phase === "guess" ? guessTools(round, options.failed) : answerTools(game, options)}`;
+    ${game.phase === "guess" ? guessTools(round, options) : answerTools(game, options)}`;
 }
 
 function endPanel(game, { newBest, best }) {

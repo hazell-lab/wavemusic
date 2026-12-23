@@ -12,11 +12,14 @@ import { toast, announce } from "../ui/overlays.js";
 import { needleLabel, needleScore, needlePanel, needleAfter, soundButton } from "../views/needle.js";
 
 const SAVED = "needle.v1";
+const WAITS = "needle.waits.v1";
 
 export function wireNeedle({ player, library, storage, context, markCachedImages, share, audio = new Audio() }) {
   let game = null;
   let newBest = false;
   let failed = false;
+  // some people want to start each song themselves, so speech does not cover it
+  let waits = storage.read(WAITS, false) === true;
 
   const snippet = createSnippet({
     audio,
@@ -26,6 +29,7 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
       if (status === "error" && !failed) {
         failed = true;
         draw();
+        announce("This preview would not play. You can try another song.");
       }
       showStatus();
     }
@@ -69,6 +73,7 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
         newBest,
         best: bestScores(),
         silent: muted || volume === 0,
+        waits,
         isLiked: library.isLiked,
         counts: { all, chart: playable("chart").length, liked: playable("liked").length },
         status: all >= N.SONGS_A_GAME ? "ready" : catalogueStore.get().status
@@ -94,6 +99,15 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
     snippet.play(previewFor(round.id), { from: round.start, seconds: N.STEPS[round.step].seconds });
   }
 
+  // a new question plays at once, unless the listener starts each song
+  function ask() {
+    if (!waits) return listen();
+    failed = false;
+    quietPlayer();
+    snippet.unload();
+    showHeard(0);
+  }
+
   function quietPlayer() {
     const { status } = player.store.get();
     if (status === "playing" || status === "loading") player.pause();
@@ -111,9 +125,11 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
     if (!next) return toast("There are not enough songs with a preview here.");
     game = next;
     newBest = false;
-    listen();
+    ask();
     draw({ focus: "#needle-title" });
     toHeading();
+    const { volume, muted } = player.store.get();
+    if (muted || volume === 0) announce("The sound is off.");
   }
 
   function answer(id) {
@@ -124,7 +140,9 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
     const song = getSong(right);
     announce((points ? "Right, for " + points + (points === 1 ? " point. " : " points. ") : "Not this time. It was ") + song.title + " by " + artistName(song) + ".");
     quietPlayer();
-    snippet.playOn();
+    if (snippet.src) snippet.playOn();
+    // answered before it was ever played
+    else snippet.play(previewFor(right), { from: N.roundOf(game).start, seconds: Infinity });
     draw({ focus: "#needle-next" });
     // on a short phone the button can be behind the player
     $("#needle-next").scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -133,7 +151,7 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
   function next() {
     game = N.nextSong(game);
     if (game.phase === "done") finish();
-    else listen();
+    else ask();
     draw({ focus: "#needle-title" });
     toHeading();
   }
@@ -148,9 +166,11 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
   }
 
   function again() {
+    const redraw = failed;
     listen();
-    // a failed song showed a different button, so the panel is drawn again
-    draw();
+    // a failed song showed a different button. otherwise the button stays, as
+    // drawing it again would make a screen reader speak over the song
+    if (redraw) draw();
   }
 
   function toggleSound() {
@@ -165,17 +185,20 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
     "needle-again": again,
     "needle-more": () => {
       game = N.hearMore(game);
-      listen();
-      draw({ focus: N.roundOf(game).step === N.STEPS.length - 1 ? "#needle-again" : "" });
+      ask();
+      draw({ focus: waits || N.roundOf(game).step === N.STEPS.length - 1 ? "#needle-again" : "" });
     },
     "needle-swap": () => {
       game = N.swapSong(game, playable("all"));
-      listen();
+      ask();
       draw({ focus: "#needle-title" });
     },
     "needle-sound": toggleSound,
     "needle-next": next,
-    "needle-unmute": () => player.toggleMute(),
+    "needle-unmute": () => {
+      player.toggleMute();
+      announce("Sound on");
+    },
     "needle-quit": () => {
       game = null;
       draw({ focus: "#needle-title" });
@@ -194,6 +217,12 @@ export function wireNeedle({ player, library, storage, context, markCachedImages
   });
   const { volume, muted } = player.store.get();
   snippet.setVolume(volume, muted);
+
+  document.addEventListener("change", (event) => {
+    if (event.target.id !== "needle-wait") return;
+    waits = event.target.checked;
+    storage.write(WAITS, waits);
+  });
 
   catalogueStore.subscribe((now, was) => {
     if (now.status !== was.status && !game) draw();

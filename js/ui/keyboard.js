@@ -57,7 +57,7 @@ function ownsKey(el, event) {
   return false;
 }
 
-export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, onRoom, onUndo, onEscape, onGame }) {
+export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, onRoom, onUndo, onEscape, onGame, onMute }) {
   document.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z") {
       // text fields keep their own undo
@@ -87,7 +87,7 @@ export function wireKeyboard({ player, setting, onShortcuts, onSearch, onQueue, 
     else if (key === "ArrowLeft" && event.shiftKey) player.previous();
     else if (key === "ArrowRight") player.seekBy(5);
     else if (key === "ArrowLeft") player.seekBy(-5);
-    else if (key === "m" || key === "M") player.toggleMute();
+    else if (key === "m" || key === "M") onMute();
     else if (key === "s" || key === "S") onShortcutToggle("shuffle");
     else if (key === "r" || key === "R") onShortcutToggle("repeat");
     else if (key === "q" || key === "Q") onQueue();

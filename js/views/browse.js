@@ -8,7 +8,7 @@ import { search } from "../search/search.js";
 import { formatHash } from "../router.js";
 import { trackList } from "../ui/track-list.js";
 import { mosaicArt } from "../ui/artwork.js";
-import { sectionHead, albumTile, singleTile, collectionTile, artistTile, emptyState, artistIndex, playButton, ico } from "./parts.js";
+import { sectionHead, albumTile, singleTile, collectionTile, artistTile, emptyState, artistIndex, playButton, ico, wall } from "./parts.js";
 
 const TYPES = [
   ["all", "Everything"],
@@ -193,19 +193,19 @@ export function renderResults(ctx, genreId, state) {
   if (result.artists.length) {
     parts.push(html`<section class="section" aria-labelledby="results-artists">
       ${sectionHead("Artists", { id: "results-artists" })}
-      <div class="wall wall-small">${result.artists.map(artistTile)}</div>
+      ${wall(result.artists.map(artistTile))}
     </section>`);
   }
   if (result.albums.length) {
     parts.push(html`<section class="section" aria-labelledby="results-albums">
       ${sectionHead("Albums and singles", { id: "results-albums" })}
-      <div class="wall wall-small">${result.albums.map((a) => (a.isSingle ? singleTile(C.getSingle(a.id)) : albumTile(a)))}</div>
+      ${wall(result.albums.map((a) => (a.isSingle ? singleTile(C.getSingle(a.id)) : albumTile(a))))}
     </section>`);
   }
   if (result.collections.length) {
     parts.push(html`<section class="section" aria-labelledby="results-collections">
       ${sectionHead("Collections", { id: "results-collections" })}
-      <div class="wall wall-small">${result.collections.map(collectionTile)}</div>
+      ${wall(result.collections.map(collectionTile))}
     </section>`);
   }
   return { summary, apple, jump: extra.ids.length > 0, html: html`${parts}<div id="apple-results">${apple}</div>` };

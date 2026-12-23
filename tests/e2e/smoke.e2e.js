@@ -392,12 +392,14 @@ test("a found song leads to its album and artist pages", { skip }, async () => {
   await page.hash("#album/apple-" + RECORD);
   await page.reload();
   await page.waitFor(`document.querySelectorAll('[data-list="album"] .track').length === 2`, { what: "the album after a reload" });
+  await page.waitFor(`/^Loaded\\. 2 songs/.test(document.getElementById("announcer").textContent)`, { what: "the songs to be announced" });
   await page.hash("#album/apple-12345");
   await page.waitFor(`document.title === "Not found · WaveMusic"`, { what: "the not found page" });
 
   appleDown = true;
   await page.hash("#artist/apple-900002001");
   await page.waitFor(`document.querySelector('[data-action="retry-page"]')`, { what: "the retry button" });
+  await page.waitFor(`/did not answer/.test(document.getElementById("announcer").textContent)`, { what: "the failure to be announced" });
   appleDown = false;
   await click('[data-action="retry-page"]');
   await page.waitFor(`document.title === "Not found · WaveMusic"`, { what: "an answer after trying again" });
@@ -435,6 +437,7 @@ test("needle drop plays a short piece, scores ten answers and leaves the player 
   await status("paused");
   assert.equal(await page.eval(`document.querySelectorAll(".needle-choice").length`), 4);
   assert.equal(await page.eval(`document.activeElement.id`), "needle-title");
+  assert.equal(await page.eval(`document.activeElement.textContent`), "Song 1 of 10. Which song is this?", "the focused heading says which song it is");
   await click("#needle-more");
   assert.match(await page.eval(`document.querySelector(".needle-note").textContent`), /worth 3 points/);
 
@@ -466,6 +469,31 @@ test("needle drop plays a short piece, scores ten answers and leaves the player 
   await page.hash("#library");
   await page.hash("#needle");
   assert.equal(await page.eval(`document.querySelector(".needle-panel .kicker").textContent`), "Song 1 of 10");
+
+  // a listener can start each song, so speech never covers it
+  for (let song = 1; song <= 10; song++) {
+    await click("#needle-choice-1");
+    await click("#needle-next");
+  }
+  await click('[data-action="needle-quit"]');
+  await click("#needle-wait");
+  await click('[data-crate="chart"]');
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.notEqual(await page.eval(`document.getElementById("needle").dataset.status`), "playing", "nothing plays until asked");
+  await page.eval(`document.getElementById("needle-again").focus(); window.playButton = document.activeElement; true`);
+  await click("#needle-again");
+  await status("playing");
+  assert.ok(await page.eval(`document.activeElement === window.playButton`), "the button is not drawn again, so it is not read out over the song");
+  await click("#needle-more");
+  assert.equal(await page.eval(`document.activeElement.textContent.trim()`), "Play 4 seconds");
+  assert.notEqual(await page.eval(`document.getElementById("needle").dataset.status`), "playing");
+  await click("#needle-choice-1");
+  await status("playing");
+  await key("m", "KeyM");
+  await page.waitFor(`document.getElementById("announcer").textContent === "Sound off"`, { what: "muting to be announced" });
+  await key("m", "KeyM");
+  await page.waitFor(`document.getElementById("announcer").textContent === "Sound on"`, { what: "the sound to be announced" });
+  await click("#needle-next");
 });
 
 test("on a short phone the next song button is clear of the player", { skip }, async () => {

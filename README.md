@@ -80,7 +80,7 @@ The design is led by artwork and set out like a magazine: large titles, reading 
 **Needle Drop**
 - A guessing game: hear two seconds of a song and pick it from four. You can ask for 4, 8 or 15 seconds, for fewer points. A round is ten songs.
 - Play with every built-in song, The Chart, or your own likes once you have ten. Your best score with each is saved in this browser.
-- It has its own sound, so the queue and your place in a song are left alone. Keys 1 to 4 answer, and Space replays.
+- It has its own sound, so the queue and your place in a song are left alone. Keys 1 to 4 answer, and Space replays. Songs start by themselves unless you turn on "Wait for me to press Play", which stops a screen reader from talking over them.
 
 **Pages**
 - Listen (home): the number 1 song, "pick up where you left off", The Chart (top 20), albums, singles, collections, mixes and an index of artists.

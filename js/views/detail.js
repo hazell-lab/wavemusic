@@ -6,7 +6,7 @@ import * as C from "../data/catalogue.js";
 import { coverArt, collectionArt, artistArt } from "../ui/artwork.js";
 import { trackList } from "../ui/track-list.js";
 import { artistUrlFor, fullAlbumHref, fullArtistHref } from "../data/apple.js";
-import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength, shareButton, addAllButton, appleLink } from "./parts.js";
+import { hero, sectionHead, playButton, albumTile, singleTile, artistIndex, notFound, ico, fullLength, shareButton, addAllButton, appleLink, wall } from "./parts.js";
 
 // the year links to everything from its decade
 function yearLink(year) {
@@ -47,7 +47,7 @@ function moreFromArtist(artistId, excludeId) {
   const artist = C.getArtist(artistId);
   return html`<section class="section" aria-labelledby="more-by">
     ${sectionHead("More by " + artist.name, { id: "more-by" })}
-    <div class="wall wall-small">${albums.map((a) => albumTile(a, String(a.year)))}${singles.map((s) => singleTile(s, "Single · " + s.year))}</div>
+    ${wall([...albums.map((a) => albumTile(a, String(a.year))), ...singles.map((s) => singleTile(s, "Single · " + s.year))])}
   </section>`;
 }
 
@@ -56,7 +56,7 @@ function sameGenre(genre, excludeId) {
   if (!albums.length) return "";
   return html`<section class="section" aria-labelledby="same-genre">
     ${sectionHead("More " + genre, { id: "same-genre" })}
-    <div class="wall wall-small">${albums.map((a) => albumTile(a))}</div>
+    ${wall(albums.map((a) => albumTile(a)))}
   </section>`;
 }
 
