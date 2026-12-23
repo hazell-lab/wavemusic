@@ -6,7 +6,9 @@ import { SONGS } from "../data/catalogue.js";
 import { remember, songFromApple } from "../data/found.js";
 import { normalize } from "./search.js";
 
-const SEARCH_URL = "https://itunes.apple.com/search?media=music&entity=song&limit=50&term=";
+// without media=music: on an iphone apple answers that with a redirect to its
+// music app, which the browser blocks. songs alone are the same list
+const SEARCH_URL = "https://itunes.apple.com/search?entity=song&limit=50&term=";
 const SHORTEST = 2;
 const SHOWN = 25;
 const KEEP = 40;

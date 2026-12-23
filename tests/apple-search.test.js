@@ -74,6 +74,7 @@ test("typing asks apple once, after the pause, for the last words only", async (
   await wait(80);
   assert.equal(asked.length, 1);
   assert.ok(asked[0].endsWith("&term=laufey"));
+  assert.ok(asked[0].includes("entity=song") && !asked[0].includes("media=music"), "apple redirects media=music away on iphones");
   assert.deepEqual(apple.get("LAUFEY"), { status: "ready", ids: [900010] });
   assert.equal(changes, 1);
   // a known answer is not asked for again
