@@ -10,7 +10,7 @@ import { DEFAULT_COVER, songArt } from "./artwork.js";
 import { icon } from "./icons.js";
 import { popLike, gripHandle } from "./track-list.js";
 import { upNext } from "../player/queue.js";
-import { knownWaveform, loadWaveform, levelAt } from "../player/waveform.js";
+import { knownWaveform, loadWaveform, levelAt, isFrugal } from "../player/waveform.js";
 import { createWave } from "./wave.js";
 import { canMorph } from "./morph.js";
 import { wirePullToClose, wireSwipe } from "./gestures.js";
@@ -122,6 +122,9 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   function requestWave() {
     const id = player.store.get().current;
     if (shape || measured === id || !player.loaded) return;
+    // the browser's guess at the speed can be wrong for a moment, so the song
+    // is not given up on and gets its bars if the guess improves
+    if (isFrugal(navigator.connection)) return;
     measured = id;
     loadWaveform(previewFor(id)).then((found) => {
       if (!found || player.store.get().current !== id) return;

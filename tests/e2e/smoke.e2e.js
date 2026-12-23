@@ -631,6 +631,16 @@ test("the seek bar shows the preview's waveform once it has played", { skip }, a
   await page.waitFor(`document.getElementById("wave").classList.contains("has-wave")`, { what: "the waveform" });
   assert.equal(await page.eval(`document.querySelector(".wave-played path").getAttribute("d").split("M").length - 1`), 72);
   assert.ok(await page.eval(`!document.querySelector(".wave-played path").getAttribute("d").includes("NaN")`));
+
+  // a slow connection is spared, and the bars come once it is quick again
+  await page.eval(`Object.defineProperty(navigator, "connection", { value: { effectiveType: "3g" }, configurable: true }); true`);
+  await page.hash("#home");
+  await click('[data-list="chart"] .track[data-track-id="' + CHART[CHART.length - 1] + '"] .track-main');
+  await page.waitFor(`(() => { const a = document.getElementById("audio"); return a.currentTime > 0.5 && a.buffered.length === 1 && a.buffered.end(0) >= a.duration - 0.25; })()`, { what: "the whole preview" });
+  assert.equal(await page.eval(`document.getElementById("wave").classList.contains("has-wave")`), false);
+  await page.eval(`navigator.connection.effectiveType = "4g"; true`);
+  await page.waitFor(`document.getElementById("wave").classList.contains("has-wave")`, { what: "the waveform once the connection is quick" });
+  await page.eval(`delete navigator.connection; true`);
   await click(".deck [data-play-button]");
 });
 
