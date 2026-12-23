@@ -492,9 +492,17 @@ export function createPlayerUI({ player, library, isUnavailable }) {
   let roomReturn = null;
   const inRoom = () => el.deck.classList.contains("is-room");
 
+  // the page behind stays still while the room is open. safari's engine crashes
+  // if that changes while the cover is travelling, so then it waits for the end
+  let travelling = null;
+  let opening = false;
+  function holdPage(on) {
+    if (!travelling) document.body.classList.toggle("sheet-open", on);
+  }
+
   function setRoom(on) {
     el.deck.classList.toggle("is-room", on);
-    document.body.classList.toggle("sheet-open", on);
+    holdPage(on);
     setInert(on);
     if (on) el.deck.setAttribute("role", "dialog");
     else el.deck.removeAttribute("role");
@@ -507,7 +515,12 @@ export function createPlayerUI({ player, library, isUnavailable }) {
       if (!closeSheet()) openSheet();
       return;
     }
-    const on = !inRoom();
+    // on the way, the room is not yet what it was last asked to be
+    changeRoom(travelling ? !opening : !inRoom());
+  }
+
+  function changeRoom(on) {
+    if (travelling && opening === on) return;
     if (on) roomReturn = document.activeElement;
     const change = () => {
       setRoom(on);
@@ -522,14 +535,23 @@ export function createPlayerUI({ player, library, isUnavailable }) {
     // the cover travels between its place in the column and in the room
     const root = document.documentElement;
     root.classList.add("is-changing-room");
+    holdPage(on);
+    opening = on;
     const transition = document.startViewTransition(change);
+    travelling = transition;
     transition.ready.catch(() => {});
-    transition.finished.finally(() => root.classList.remove("is-changing-room"));
+    transition.finished.finally(() => {
+      // pressed again before it ended: the newer one finishes the job
+      if (travelling !== transition) return;
+      travelling = null;
+      root.classList.remove("is-changing-room");
+      holdPage(inRoom());
+    });
   }
 
   function closeSheet({ restoreFocus = true } = {}) {
     if (inRoom()) {
-      if (restoreFocus) toggleRoom();
+      if (restoreFocus) changeRoom(false);
       else setRoom(false);
       return true;
     }

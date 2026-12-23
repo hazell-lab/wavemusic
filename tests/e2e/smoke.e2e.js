@@ -682,6 +682,7 @@ test("letter shortcuts can be switched off, and stay off after a reload", { skip
 });
 
 test("the listening room opens, holds focus and closes with escape", { skip }, async () => {
+  const room = `document.getElementById("deck").classList.contains("is-room")`;
   await page.eval(`document.querySelector("#view a").focus()`);
   await key("f", "KeyF");
   await page.waitFor(`document.getElementById("deck").classList.contains("is-room") && document.activeElement.id === "room-btn"`, { what: "the room" });
@@ -697,6 +698,36 @@ test("the listening room opens, holds focus and closes with escape", { skip }, a
   assert.equal(await page.eval(`document.getElementById("shell").inert`), false);
   await page.waitFor(`document.activeElement === document.querySelector("#view a")`, { what: "focus to go back" });
   await sleep(600);
+
+  // safari's engine crashes if the page is held or let go while the cover travels
+  await page.eval(`(() => {
+    window.held = [];
+    new MutationObserver(() => window.held.push(document.documentElement.classList.contains("is-changing-room") && window.travels)).observe(document.body, { attributeFilter: ["class"] });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (change) => {
+      const t = start(() => { window.travels = true; change(); });
+      t.finished.finally(() => { window.travels = false; });
+      return t;
+    };
+  })()`);
+  const scrolls = `!document.body.classList.contains("sheet-open")`;
+  await key("f", "KeyF");
+  await sleep(700);
+  assert.equal(await page.eval(scrolls), false, "the page behind stays still");
+  await key("Escape", "Escape");
+  await sleep(700);
+  assert.equal(await page.eval(scrolls), true);
+  for (let i = 0; i < 3; i++) await key("f", "KeyF");
+  await sleep(900);
+  assert.equal(await page.eval(room), true);
+  assert.equal(await page.eval(scrolls), false, "three quick presses end open, with the page still");
+  for (let i = 0; i < 4; i++) await key("f", "KeyF");
+  await sleep(900);
+  assert.equal(await page.eval(room), true, "four more end where they began");
+  await key("Escape", "Escape");
+  await sleep(700);
+  assert.equal(await page.eval(scrolls), true);
+  assert.equal(await page.eval(`window.held.includes(true)`), false, "never changed on the way");
 });
 
 test("a cover opens its page, and a newer page wins if two are opened at once", { skip }, async () => {
